@@ -530,5 +530,7 @@
 
   if (document.body) buildUI(); else document.addEventListener('DOMContentLoaded', buildUI);
 
-  MG.snd = { play, musicHold, musicGo, state, unlock, sounds: S, makeKit, musicStep, EIGHTH, _ctx: () => ctx };
+  /* всё, что нужно заставке, скачано (выключенные звук и музыку не ждём) */
+  const loaded = () => Promise.all([...(state.sfx ? FILES : []), ...(state.music ? [MUSIC.home.name] : [])].map((n) => bufs[n] || getBytes(n).catch(() => {})));
+  MG.snd = { play, loaded, musicHold, musicGo, state, unlock, sounds: S, makeKit, musicStep, EIGHTH, _ctx: () => ctx };
 })();
