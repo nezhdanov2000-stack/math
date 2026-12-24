@@ -227,11 +227,12 @@
    *  Записи (snd/*.mp3). Скачиваем заранее, распаковываем, когда появился контекст.
    *  Имя файла не меняется от релиза к релизу; новую версию записи клади под новым именем.
    * ------------------------------------------------------------------ */
-  const FILES = ['swing', 'hammer', 'smash', 'boom', 'zap', 'axeswing', 'axehit', 'axesplit', 'thud', 'hydra', 'clank', 'ice', 'win', 'level'];
+  const FILES = ['swing', 'hammer', 'boom', 'zap', 'axeswing', 'axehit', 'axesplit', 'thud', 'hydra', 'clank', 'ice', 'win', 'level'];
   /* музыка: меню и острова — «Титаны», решение примеров — «Погоня» (тише: ребёнок считает).
    * Петля — [LOOP_FROM, LOOP_FROM + len]: по краям файла запас, шов не слышен */
   const MUSIC = { home: { name: 'titans', len: 54.857143, vol: 0.5 }, play: { name: 'chase', len: 58.181814, vol: 0.2 } };
   const LOOP_FROM = 0.2;
+  const SAME = { smash: 'hammer' };      // снос зданий звучит той же записью, что и кувалда
   const bytes = {}, bufs = {};
   const getBytes = (n) => bytes[n] || (bytes[n] = fetch(`snd/${n}.mp3`)
     .then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
@@ -314,7 +315,7 @@
     if (name === 'clank') last.boom = now;      // удар пресса уже громкий: взрыв, который идёт следом, не дублируем
     try {
       const { vol = 1, delay = 0 } = o || {};
-      const t = ctx.currentTime + delay, rec = bufs[name];
+      const t = ctx.currentTime + delay, rec = bufs[SAME[name] || name];
       const g = ctx.createGain(); g.gain.value = ((rec ? GAIN_REC : GAIN)[name] || 1) * vol; g.connect(sfxBus);   // выравнивание громкости по звукам
       if (rec) { const s = ctx.createBufferSource(); s.buffer = rec; s.connect(g); s.start(t); }
       else fn(makeKit(ctx, g), t + 0.01, o || {});
