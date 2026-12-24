@@ -440,7 +440,7 @@
   }
 
   function onPointerDown(tok, e) {
-    if (!state || state.finished || state.busy || tok.role !== 'drag' || e.button > 0) return;
+    if (!state || state.finished || state.busy || tok.role !== 'drag' || e.button > 0 || drag) return;   // drag — карта уже в руке (второй палец)
     if (window.MG.tools.current() !== 'joker') return;   // остальные инструменты обрабатывают клик сами
     e.preventDefault();
     const g = ghost(tok.el);

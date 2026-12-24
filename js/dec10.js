@@ -317,7 +317,7 @@
   let drag = null;
   world.addEventListener('pointerdown', (e) => {
     const st = state;
-    if (!st) return;
+    if (!st || drag) return;                                         // одна цифра уже в руке — второй палец не мешает
     const el = e.target.closest('.hp-d.m');
     if (el && !el.classList.contains('took') && st.phase === 'load') {
       e.preventDefault();
@@ -330,7 +330,7 @@
       document.body.append(g);
       g.animate([{ scale: '1', rotate: '0deg' }, { scale: '1.3', rotate: '-6deg' }], { duration: T(180), easing: 'ease-out', fill: 'forwards' });   // цифра «поднимается» в руке
       el.classList.add('took');
-      drag = { st, el, g };
+      drag = { st, el, g, id: e.pointerId };
       try { world.setPointerCapture(e.pointerId); } catch (err) { /* нет захвата */ }
       snd('tick');
       return;
@@ -339,13 +339,13 @@
   });
   const inZone = (st, x, y) => { const gr = st.gun.getBoundingClientRect(); return x > gr.left - 50 && x < gr.right + 30 && y > gr.top - 60 && y < gr.bottom + 50; };
   world.addEventListener('pointermove', (e) => {
-    if (!drag) return;
+    if (!drag || e.pointerId !== drag.id) return;
     Object.assign(drag.g.style, { left: `${e.clientX}px`, top: `${e.clientY}px` });
     const hot = inZone(drag.st, e.clientX, e.clientY);              // ружьё подсвечивается, когда цифру можно отпустить
     drag.st.gun.classList.toggle('hot', hot); drag.st.reel.classList.toggle('hot', hot && drag.el.textContent === '0');
   });
   const endDrag = (e) => {
-    if (!drag) return;
+    if (!drag || e.pointerId !== drag.id) return;
     const { st, el, g } = drag; drag = null;
     if (state !== st) { g.remove(); return; }
     st.gun.classList.remove('hot'); st.reel.classList.remove('hot');

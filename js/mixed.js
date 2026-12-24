@@ -635,12 +635,14 @@
     const Hh = h.size * 0.625;
     // 1. прилетает над числом и опускает магнит
     const ok = await flyTo(ar.left + ar.width / 2, Math.max(50, ar.top - STRING - h.magnetH * 0.85 - Hh * 0.4 - 4), 650);
-    if (state !== st) { clearSel(); leaveHeli(); return; }
-    if (!ok) return;                                  // выбрали другое число
+    /* число отпустили раньше, чем прилетел вертолёт, а донести его уже не выйдет — снимаем блокировку */
+    const giveUp = () => { if (d.released) { st.busy = false; if (hdrag === d) hdrag = null; } };
+    if (state !== st) { giveUp(); clearSel(); leaveHeli(); return; }
+    if (!ok) { giveUp(); return; }                    // выбрали другое число
     if (d.cancelled) { scheduleIdle(); return; }      // отпустили до захвата — вертолёт ждёт нового выбора
     const mySeq = s0.seq;
     await h.lower(STRING, 320);
-    if (hs !== s0 || s0.seq !== mySeq) return;       // выбрали другое число
+    if (hs !== s0 || s0.seq !== mySeq) { giveUp(); return; }   // выбрали другое число
     if (d.cancelled) { await h.raise(220); scheduleIdle(); return; }
     clearSel();
 
@@ -706,6 +708,7 @@
       vx = nx - px;
       px = nx;
       py = ny;
+      d.far = Math.hypot(tg.x - px, Math.max(46, tg.y) - py);   // сколько ещё лететь до пальца
       swing += (Math.max(-16, Math.min(16, vx * 1.3)) - swing) * 0.25;
       h.place(px, py);
       h.len(STRING);
@@ -738,6 +741,15 @@
     };
     d.raf = requestAnimationFrame(tick);
     d.stopLoop = () => { d.done = true; cancelAnimationFrame(d.raf); };
+    if (d.released) dropLater(d);
+  }
+
+  /* быстрый жест: палец уже отпустил число — вертолёт доносит его туда, где отпустили, и ставит */
+  async function dropLater(d) {
+    const t0 = performance.now();
+    do await sleep(60); while (!(d.far < 6) && state === d.st && performance.now() - t0 < 2000);
+    d.st.busy = false;
+    if (hdrag === d) heliUp({ type: 'pointercancel' });
   }
 
   /* на какое слагаемое навели: целое + дробь (или наоборот) склеиваются в смешанное число */
@@ -799,6 +811,11 @@
     if (!d.started) { hdrag = null; return; }          // обычный клик — его обработает click
     suppressClick = true;
     setTimeout(() => { suppressClick = false; }, 80);
+    if (!d.attached && !d.released && e.type === 'pointerup' && state === d.st && Math.hypot(d.px - d.sx, d.py - d.sy) > 30) {
+      d.released = true;                                  // уже перетащили, а вертолёт ещё летит: он донесёт число сам
+      state.busy = true;
+      return;
+    }
     if (!d.attached) {                                    // магнит ещё не схватил
       d.cancelled = true;
       hdrag = null;
@@ -950,7 +967,7 @@
   function cloudDown(e) {
     const nE = e.target.closest('.mx-denrow .mx-n');
     const termE = e.target.closest('.mx-term');
-    if (!termE || e.button > 0) return;
+    if (!termE || e.button > 0 || cdrag) return;       // cdrag — карта уже в руке (второй палец)
     const t = state.terms[idxOf(Number(termE.dataset.id))];
     if (t.kind === 'mixed') { indivisible(termE, 'сначала раздели вертолётом'); return; }
     if (t.kind !== 'frac') { indivisible(termE, 'джокер работает со знаменателями дробей'); return; }
@@ -1294,6 +1311,7 @@
 
   /* уход из режима или новая задача: снять выбор, убрать вертолёт и указатель вставки */
   function stop() {
+    if (cdrag) { cdrag.g.remove(); cdrag = null; }
     clearSel();
     clearGsel();
     if (hs) { clearTimeout(hs.idle); hs.h.remove(); hs = null; }
