@@ -227,7 +227,7 @@
    *  Записи (snd/*.mp3). Скачиваем заранее, распаковываем, когда появился контекст.
    *  Имя файла не меняется от релиза к релизу; новую версию записи клади под новым именем.
    * ------------------------------------------------------------------ */
-  const FILES = ['hammer', 'smash', 'boom', 'zap', 'axehit', 'axesplit', 'thud', 'hydra', 'clank', 'ice', 'win', 'level'];
+  const FILES = ['swing', 'hammer', 'smash', 'boom', 'zap', 'axeswing', 'axehit', 'axesplit', 'thud', 'hydra', 'clank', 'ice', 'win', 'level'];
   /* музыка: меню и острова — «Титаны», решение примеров — «Погоня» (тише: ребёнок считает).
    * Петля — [LOOP_FROM, LOOP_FROM + len]: по краям файла запас, шов не слышен */
   const MUSIC = { home: { name: 'titans', len: 54.857143, vol: 0.5 }, play: { name: 'chase', len: 58.181814, vol: 0.2 } };
@@ -301,13 +301,13 @@
    *  Воспроизведение
    * ------------------------------------------------------------------ */
   const GAIN = { smash: 0.6, hammer: 0.6, boom: 0.65, hydra: 0.7, clank: 0.7, rain: 0.7, bridge: 0.8, zap: 0.8, heli: 1.8, tread: 1.6, fan: 1.5, whoosh: 1.5, tool: 1.4, tick: 1.4, erase: 1.5, crumble: 2 };
-  const GAIN_REC = { hammer: 1, smash: 0.8, boom: 0.85, zap: 0.85, axehit: 0.8, axesplit: 0.8, thud: 0.7, hydra: 0.5, clank: 0.85, ice: 0.7, win: 0.6, level: 0.7 };
+  const GAIN_REC = { swing: 0.8, axeswing: 0.6, hammer: 1, smash: 0.8, boom: 0.85, zap: 0.85, axehit: 0.8, axesplit: 0.8, thud: 0.7, hydra: 0.5, clank: 0.85, ice: 0.7, win: 0.6, level: 0.7 };
   const DUCK = new Set(['hammer', 'smash', 'boom', 'zap', 'clank', 'axehit', 'win', 'level']);   // под эти звуки музыка на миг тише
   const last = {};
   const GAP = { pop: 70, tick: 80, spark: 140, click: 40, flip: 60, whoosh: 120, crumble: 120, err: 120, nope: 150, scatter: 200, boom: 200, smash: 120, hammer: 120 };
   function play(name, o) {
     if (!state.sfx || !kit || ctx.state !== 'running') return;
-    const fn = S[name]; if (!fn) return;
+    const fn = S[name]; if (!fn && !bufs[name]) return;      // у замахов запасного синтеза нет: лучше тишина
     const now = performance.now();
     if (now - (last[name] || 0) < (GAP[name] || 0)) return;
     last[name] = now;

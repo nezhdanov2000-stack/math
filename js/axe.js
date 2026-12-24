@@ -134,6 +134,7 @@
         { transform: pose(k ? 12 : 50) }, { transform: pose(62) },
       ], { duration: T(k ? 240 : 160), easing: 'ease-out', fill: 'forwards' }));
       // удар
+      if (MG.snd) MG.snd.play('axeswing', { vol: 0.8 + k * 0.1 });
       await wait(ax.animate([
         { transform: pose(62) }, { transform: pose(-3) },
       ], { duration: T(150), easing: 'cubic-bezier(.6,0,1,.6)', fill: 'forwards' }));
