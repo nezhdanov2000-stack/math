@@ -1,11 +1,8 @@
-/* Заставка при запуске игры. Полная (один раз, на первом запуске): ящик с инструментами срывается с крюка, разбивается об остров, инструменты
+/* Заставка при каждом запуске игры: ящик с инструментами срывается с крюка, разбивается об остров, инструменты
  * вылетают и собирают карту: гарпун притягивает левый остров, кувалда забивает правый, поршни сжимают
  * всё вместе, луч превращает ночь в день — и камера останавливается ровно на настоящем меню.
- * Короткая (все следующие запуски, около 2 с, сама, без касания): ночь, луч, рассвет, инструменты
- * ныряют в ящик. В ней видны только те острова, которые ребёнок уже присоединил.
- * Касание во время заставки её пропускает.
- *   MG.intro.launch()     — при запуске: сама выбирает полную или короткую (зовёт index.html)
- *   MG.intro.play(short)  — показать (полная ждёт касания: на iPhone без него нет звука)
+ * Первый кадр ждёт касания: на iPhone без него нет звука. Второе касание заставку пропускает.
+ *   MG.intro.play()    — показать (при запуске зовёт app.js; открыть игру без неё — ?nointro)
  *   MG.intro.draw(t)   — нарисовать кадр t секунд после касания (для проверок)
  * Картинки берутся из самого меню (острова) и из MG.tools.icon (инструменты): отдельной графики,
  * кроме ящика, нет. Рисуем на canvas: острова один раз превращаются в картинки, дальше двигаем их.
@@ -94,36 +91,29 @@
     ['glove', 0.33, 0.62, 0.17, 0.9], ['press', 0.92, 0.23, 0.24, 0.5], ['joker', 0.83, 0.42, 0.34, 0.35], ['axe', 0.24, 0.25, 0.30, -0.9], ['hammer', 0.32, 0.43, 0.64, -0.25],
   ];
 
-  let S = null, loaded = '';                        // все картинки и для чего они загружены
-  let short = false, own = [];                      // короткая заставка; own — присоединённые куски карты
-  const SEEN = 'mg.intro.seen', S0 = J3 + 0.05, SPEED = 1.2;
-  const attached = () => [...home.querySelectorAll('.sx-sec[data-s="0"] .sx-part.on')].map((e) => +e.dataset.k);
-  const want = () => (short ? `short ${own}` : 'full');
+  let S = null;                                     // все картинки
   async function load() {
     const src = home.querySelector('.sx-sec[data-s="0"] .sx-art'), css = cssFor(src), out = {};
     const parts = (s, k, own) => { s.querySelectorAll('.sx-ground, .sx-base').forEach((e) => e.remove()); s.querySelectorAll('.sx-part').forEach((e) => { if (+e.dataset.k !== k) e.remove(); }); if (!own) s.querySelectorAll('.sx-own').forEach((e) => e.remove()); };
     const ground = (on) => (s) => { s.querySelectorAll('.sx-part, .sx-base').forEach((e) => e.remove()); s.querySelectorAll('.sx-m').forEach((e) => { if (on.includes(+e.dataset.k)) e.style.display = ''; else e.remove(); }); };
     const noBeam = (s) => s.querySelectorAll('g[mask], .bm-pool, .bm-sp').forEach((e) => e.remove());
     const P = [[520, 200, 320, 320], [40, 300, 360, 340], [590, 300, 380, 340]], G = [60, 380, 890, 260];
-    const jobs = short ? { g: islandLayer(src, css, G, ground(own)) } : {
+    const jobs = {
       g0: islandLayer(src, css, G, ground([])), g1: islandLayer(src, css, G, ground([1])), g2: islandLayer(src, css, G, ground([1, 2])), g3: islandLayer(src, css, G, ground([0, 1, 2])),
-      boxAll: boxSvg(BODY + LID + LATCH), b0: boxSvg(cutBody(CUTS[0], 'a') + edge(0)), b1: boxSvg(cutBody(CUTS[1], 'b') + edge(0, 1)), b2: boxSvg(cutBody(CUTS[2], 'c') + edge(1)), lid: boxSvg(LID), latch: boxSvg(LATCH),
-    };
-    Object.assign(jobs, {
       base: islandLayer(src, css, [230, 150, 560, 420], (s) => s.querySelectorAll('.sx-ground, .sx-part').forEach((e) => e.remove())),
       beam: islandLayer(src, css, [600, -10, 160, 440], (s) => { parts(s, 0, false); s.querySelectorAll('.sx-part g[transform], .bm-sp').forEach((e) => { if (!e.closest('g[mask]')) e.remove(); }); }),
+      boxAll: boxSvg(BODY + LID + LATCH), b0: boxSvg(cutBody(CUTS[0], 'a') + edge(0)), b1: boxSvg(cutBody(CUTS[1], 'b') + edge(0, 1)), b2: boxSvg(cutBody(CUTS[2], 'c') + edge(1)), lid: boxSvg(LID), latch: boxSvg(LATCH),
       cloud: puff('#ffffff', '#c9d6ec'), cloud2: puff('#dfe6f8', '#b9c6e4'),
-    });
+    };
     [0, 1, 2].forEach((k) => {
-      if (short && !own.includes(k)) return;
-      if (!short) jobs[`own${k}`] = islandLayer(src, css, P[k], (s) => { parts(s, k, true); noBeam(s); });
+      jobs[`own${k}`] = islandLayer(src, css, P[k], (s) => { parts(s, k, true); noBeam(s); });
       jobs[`art${k}`] = islandLayer(src, css, P[k], (s) => { parts(s, k, false); noBeam(s); });
     });
     const res = min(2, devicePixelRatio || 1);
     await Promise.all(Object.entries(jobs).map(async ([n, f]) => { out[n] = await f(n[0] === 'b' && n !== 'base' && n !== 'beam' || n === 'lid' || n === 'latch' ? 1.4 * res : n.startsWith('cloud') ? 2.2 * res : 0.8 * res); }));
     await Promise.all([...TOOLS.map((q) => q[0]), 'claw', 'harpoon'].map(async (id) => { out[id] = await iconSvg(id)(id === 'hammer' ? 5.5 * res : 3 * res); }));
     out.gold = glow('255,214,110'); out.vio = glow('190,160,255'); out.white = glow('255,255,255'); out.fog = glow('150,165,225');
-    S = out; loaded = want();
+    S = out;
   }
 
   /* ---------- сцена ---------- */
@@ -158,7 +148,7 @@
       const a = K[i], b = K[i + 1], p = eIO(seg(t, a[0], b[0]));
       x = mix(a[1], b[1], p); y = mix(a[2], b[2], p); z = mix(a[3], b[3], p);
     }
-    if (!calm) for (const [at, pw] of short ? [[RAY, 16]] : [[I, 34], [J1, 17], [HIT, 26], [J3, 24], [RAY, 16]]) if (t > at && t < at + 0.7) {
+    if (!calm) for (const [at, pw] of [[I, 34], [J1, 17], [HIT, 26], [J3, 24], [RAY, 16]]) if (t > at && t < at + 0.7) {
       const d = t - at, q = pw * exp(-6.5 * d); x += q * sin(d * 71 + pw); y += q * cos(d * 83);
     }
     cam = { x, y, z };
@@ -169,7 +159,7 @@
     return TOP + (GROUND - 62 - TOP) * min(1, ((t - 0.26) / (I - 0.26)) ** 2.1);
   }
   /* остров проседает от каждого удара и пружинит обратно */
-  const dip = (t) => (short ? [[RAY, 14]] : [[I, 46], [J1, 9], [HIT, 30], [J3, 14]]).reduce((s, [at, a]) => (t > at ? s + a * exp(-4.2 * (t - at)) * sin(11 * (t - at)) : s), 0);
+  const dip = (t) => [[I, 46], [J1, 9], [HIT, 30], [J3, 14]].reduce((s, [at, a]) => (t > at ? s + a * exp(-4.2 * (t - at)) * sin(11 * (t - at)) : s), 0);
 
   function offs(t) {                                 // сдвиги кусков: [x, y, поворот, сжатие по высоте]
     const o = [[0, -760, 0, 1], [-520, 90, 0, 1], [70, -640, 0, 1]];
@@ -186,10 +176,6 @@
   }
   const CX = [[680, 404], [226, 524], [778, 518]];   // центры кусков на карте (как в SECTIONS)
   function island(t) {
-    if (short) {
-      g.save(); g.translate(0, dip(t)); put(S.g); if (own.includes(0)) { put(S.art0); if (t > RAY) beam(t); }
-      put(S.base); if (own.includes(1)) put(S.art1); if (own.includes(2)) put(S.art2); g.restore(); return;
-    }
     const o = offs(t), n = t >= J3 ? 3 : t >= HIT + 0.07 ? 2 : t >= J1 ? 1 : 0, on = [n > 2, n > 0, n > 1];
     const sq = t > J3 - 0.12 ? (t < J3 ? seg(t, J3 - 0.12, J3) : exp(-5 * (t - J3)) * cos(17 * (t - J3))) : 0;   // сжатие поршнями
     g.save(); g.translate(500, 520 + dip(t)); g.scale(1 - 0.1 * sq, 1 + 0.12 * sq); g.translate(-500, -520);
@@ -221,12 +207,9 @@
   /* облака, сквозь которые падает ящик */
   const FALL = Array.from({ length: 16 }, (_, i) => [(i % 2 ? 1 : -1) * (120 + 330 * rnd(i)), TOP - 330 + i * 62, 170 + 230 * rnd(i + 40), 0.65 + 1.1 * rnd(i + 80)]);
 
-  /* откуда бьёт луч: с фиолетового острова, а пока его нет — из-за вершины горы */
-  const rayAt = () => (short && !own.includes(0) ? [500, 250] : [680, 402]);
   function night(t) {
-    const [rx, ry] = rayAt();
     const r = t < RAY ? 0 : eIn(seg(t, RAY, RAY + 1.0) * 0.98 + 0.02) * hypot(W, H) * 1.7 + 40 * seg(t, RAY, RAY + 0.1);
-    return { r, x: X(rx), y: Y(ry - 72) };
+    return { r, x: X(680), y: Y(330) };
   }
   function nightFill(n, a, top, bot) {
     if (n.r <= 0) { const q = g.createLinearGradient(0, 0, 0, H); q.addColorStop(0, `rgba(${top},${a})`); q.addColorStop(1, `rgba(${bot},${a})`); g.fillStyle = q; } else {
@@ -375,14 +358,13 @@
     if (dark) nightFill(n, 0.2, '12,14,60', '22,18,74');
 
     world();                                         // дальше — то, что светится само и в темноте не тонет
-    const [rx, ry] = rayAt();
-    if (!short) { burst(t, I, 500, GROUND + 10, 1.35, 0); burst(t, J1, 340, 520, 0.9, 9); burst(t, HIT + 0.05, 745, 545, 1.15, 10); burst(t, J3, 610, 440, 0.8, 0); harpoon(t); sledge(t); pistons(t); }
-    burst(t, RAY, rx, ry, 1.1, 22);
+    burst(t, I, 500, GROUND + 10, 1.35, 0); burst(t, J1, 340, 520, 0.9, 9); burst(t, HIT + 0.05, 745, 545, 1.15, 10); burst(t, J3, 610, 440, 0.8, 0); burst(t, RAY, 680, 400, 1.1, 22);
+    harpoon(t); sledge(t); pistons(t);
     if (t > RAY && t < RAY + 1.1) {                    // залп луча в небо
       const d = t - RAY, w = 330 * exp(-3.4 * d) + 10, a = 1 - seg(d, 0.5, 1.1), up = 2600 * eOut(cl(d / 0.14));
-      const q = g.createLinearGradient(rx - w, 0, rx + w, 0); q.addColorStop(0, 'rgba(139,92,246,0)'); q.addColorStop(0.3, 'rgba(167,139,250,.75)'); q.addColorStop(0.5, 'rgba(255,255,255,1)'); q.addColorStop(0.7, 'rgba(167,139,250,.75)'); q.addColorStop(1, 'rgba(139,92,246,0)');
-      g.save(); g.globalAlpha = a; g.fillStyle = q; g.fillRect(rx - w, ry - up, 2 * w, up); g.restore();
-      light(S.vio, rx, ry - 12, 620 * exp(-1.5 * d) + 100, a);
+      const q = g.createLinearGradient(680 - w, 0, 680 + w, 0); q.addColorStop(0, 'rgba(139,92,246,0)'); q.addColorStop(0.3, 'rgba(167,139,250,.75)'); q.addColorStop(0.5, 'rgba(255,255,255,1)'); q.addColorStop(0.7, 'rgba(167,139,250,.75)'); q.addColorStop(1, 'rgba(139,92,246,0)');
+      g.save(); g.globalAlpha = a; g.fillStyle = q; g.fillRect(680 - w, 402 - up, 2 * w, up); g.restore();
+      light(S.vio, 680, 390, 620 * exp(-1.5 * d) + 100, a);
     }
     screen();
     if (n.r > 0 && dark) { g.globalAlpha = 0.7 * (1 - seg(t, RAY + 0.6, RAY + 1)); g.strokeStyle = '#ffe9b0'; g.lineWidth = 10; g.beginPath(); g.arc(n.x, n.y, n.r * 0.84, 0, 7); g.stroke(); g.globalAlpha = 1; }
@@ -414,7 +396,7 @@
     .intro canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
     .intro .go { position: absolute; left: 50%; top: 68%; padding: 9px 26px 10px; border: 3px solid #5a3512; border-radius: 99px; background: #ffd23f; color: #5a3512; font: 900 1.25rem/1.2 Nunito, system-ui, sans-serif; box-shadow: 0 4px 0 #5a3512; transform: translateX(-50%); animation: introGo .8s ease-in-out infinite alternate; opacity: 0; transition: opacity .25s; }
     .intro .go::before { content: ''; position: absolute; left: 50%; top: -15px; width: 18px; height: 18px; margin-left: -12px; background: #ffd23f; border: solid #5a3512; border-width: 3px 0 0 3px; transform: rotate(45deg); }
-    .intro.live .go { opacity: 1; } .intro.run .go { opacity: 0; }
+    .intro.ready .go { opacity: 1; } .intro.run .go { opacity: 0; }
     @keyframes introGo { from { transform: translateX(-50%) translateY(5px); } to { transform: translateX(-50%) translateY(-5px); } }
     body.in-intro .snd-ctl, body.in-intro .sx-toast, body.in-intro .tp { visibility: hidden; }
     body.in-intro #home { overflow: hidden; }
@@ -426,19 +408,14 @@
 
   let running = false;
   const late = (ms) => new Promise((_, no) => setTimeout(() => no(new Error('late')), ms));
-  function launch() {
-    let seen = false; try { seen = localStorage.getItem(SEEN) === '1'; } catch (e) { /* нет хранилища */ }
-    if (!(seen && calm)) play(seen);
-  }
-  async function play(brief = false) {
+  async function play() {
     if (running) return; running = true;
-    short = brief; own = brief ? attached() : [];
     const B = document.body.classList;
     home.scrollTop = 0; B.add('in-intro'); B.remove('i-dock', 'i-menu');
-    if (MG.snd && !brief) MG.snd.musicHold();
+    if (MG.snd) MG.snd.musicHold();
     const el = document.createElement('div');
-    el.className = 'intro'; el.tabIndex = 0; el.setAttribute('role', 'button'); el.setAttribute('aria-label', brief ? 'Пропустить заставку' : 'Начать игру');
-    el.innerHTML = `<canvas></canvas>${brief ? '' : '<span class="go">Нажми!</span>'}`;
+    el.className = 'intro'; el.tabIndex = 0; el.setAttribute('role', 'button'); el.setAttribute('aria-label', 'Начать игру');
+    el.innerHTML = '<canvas></canvas><span class="go">Нажми!</span>';
     document.body.append(el); cv = el.firstChild; g = cv.getContext('2d');
     let t0 = 0, raf = 0, cue = 0, done = false;
     const order = [...CUES].sort((a, b) => a[0] - b[0]);
@@ -450,20 +427,10 @@
       B.add('i-dock', 'i-menu'); el.style.opacity = 0; el.style.pointerEvents = 'none';
       setTimeout(() => { el.remove(); B.remove('in-intro', 'i-dock', 'i-menu'); running = false; document.dispatchEvent(new Event('introend')); }, 380);
     };
-    const seen = () => { try { localStorage.setItem(SEEN, '1'); } catch (e) { /* нет хранилища */ } };
-    const tap = () => {
-      const n = performance.now();
-      if (brief) finish();
-      else if (!el.classList.contains('live')) return;                 // картинки ещё готовятся
-      else if (!t0) { t0 = n; el.classList.add('run'); seen(); } else if (n - t0 > 1500) finish();   // двойной тап ребёнка не пропускает
-    };
-    el.addEventListener('pointerdown', tap);
-    el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') tap(); });
-    try { if (loaded !== want()) await Promise.race([load(), late(brief ? 2500 : 8000)]); if (done) return; measure(); } catch (e) { finish(); return; }      // заставка не должна мешать игре
+    try { if (!S) await Promise.race([load(), late(8000)]); measure(); } catch (e) { finish(); return; }      // заставка не должна мешать игре
     addEventListener('resize', measure);
     el.classList.add('live');
     const born = performance.now();
-    if (brief) { t0 = born; while (order[cue][0] < S0) cue++; }
     const frame = (now) => {
       if (done) return;
       raf = requestAnimationFrame(frame);
@@ -471,15 +438,24 @@
     };
     const step = (now) => {
       if (!t0) { draw(0, (now - born) / 1000); return; }
-      const t = max(0, (now - t0) / 1000) * (brief ? SPEED : 1) + (brief ? S0 : 0);
+      const t = max(0, (now - t0) / 1000);
       while (cue < CUES.length && t >= order[cue][0]) { const c = order[cue++]; if (t - c[0] < 0.25 || c[0] === I) c[1](); }
       if (t > J3 + 0.75) B.add('i-dock');
       if (t > E - 0.4) B.add('i-menu');
       draw(min(t, E));
       if (t > E + 0.08) finish();
     };
+    const tap = () => {
+      const n = performance.now();
+      if (!t0) { if (el.classList.contains('ready')) { t0 = n; el.classList.add('run'); } } else if (n - t0 > 1500) finish();   // двойной тап ребёнка не пропускает
+    };
+    el.addEventListener('pointerdown', tap);
+    el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') tap(); });
     raf = requestAnimationFrame(frame);
+    /* «Нажми!» появляется, когда скачались звуки: иначе ящик разобьётся в тишине. Дольше 4 с не ждём */
+    const go = () => el.classList.add('ready');
+    if (MG.snd && MG.snd.loaded) Promise.race([MG.snd.loaded(), late(4000)]).then(go, go); else go();
   }
 
-  MG.intro = { launch, play, draw, ready: () => !!S, times: { I, J1, J2, J3, E, HIT, RAY, FIRE, HOOK } };
+  MG.intro = { play, draw, ready: () => !!S, times: { I, J1, J2, J3, E, HIT, RAY, FIRE, HOOK } };
 })();
