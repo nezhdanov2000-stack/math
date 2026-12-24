@@ -374,13 +374,17 @@
     if (state.music) startTrack(home ? MUSIC.home : MUSIC.play, home);
     else setTimeout(() => { if (!state.music) { stopTrack(); stopSynth(); } }, 900);
   }
+  /* заставка держит музыку до нужного кадра: musicHold() — ждать, musicGo() — вступить в такт */
+  let gate = null, openGate = null, goAt = 0;
+  function musicHold() { if (!gate) { stopTrack(); gate = new Promise((r) => { openGate = r; }); if (ctx) applyMusic(); } }
+  function musicGo() { if (!gate) return; goAt = performance.now(); gate = null; openGate(); }
   function startTrack(m, home) {
     if (track && track.m === m) return;
     const me = { m, gain: ctx.createGain(), src: null };
     const prev = track;
     track = me;                                     // пока запись грузится, играет прежняя
     const load = bufs[m.name] ? Promise.resolve(bufs[m.name]) : decode(m.name);
-    load.then((b) => {
+    load.then((b) => (gate ? gate.then(() => b) : b)).then((b) => {
       bufs[m.name] = b; delete bytes[m.name];
       if (track !== me) { fadeOut(prev); return; }    // за это время вышли обратно или выключили музыку
       stopSynth(); fadeOut(prev);
@@ -390,7 +394,8 @@
       me.src.loopStart = LOOP_FROM; me.src.loopEnd = LOOP_FROM + m.len;
       me.gain.gain.setValueAtTime(0, ctx.currentTime);
       me.gain.gain.setTargetAtTime(m.vol, ctx.currentTime, 0.25);
-      me.src.connect(me.gain); me.src.start(0, LOOP_FROM + 0.05);
+      me.src.connect(me.gain); me.src.start(0, LOOP_FROM + 0.05 + (goAt ? Math.max(0, performance.now() - goAt) / 1000 % m.len : 0));
+      goAt = 0;
     }).catch(() => {
       fadeOut(prev);
       if (track !== me) return;
@@ -525,5 +530,5 @@
 
   if (document.body) buildUI(); else document.addEventListener('DOMContentLoaded', buildUI);
 
-  MG.snd = { play, state, unlock, sounds: S, makeKit, musicStep, EIGHTH, _ctx: () => ctx };
+  MG.snd = { play, musicHold, musicGo, state, unlock, sounds: S, makeKit, musicStep, EIGHTH, _ctx: () => ctx };
 })();
