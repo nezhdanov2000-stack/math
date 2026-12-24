@@ -41,8 +41,8 @@
    *   tap        — сдвиг подсказки «Нажми!» по высоте (в единицах острова 400×300);
    *   open       — с какого прогресса основы кусок появляется (до этого на его месте облако).
    *                Кусок появляется и раньше, если у его подраздела уже есть хоть одна решённая задача. */
-  /* раздел «Десятичные дроби»: остров I (стройка) — все режимы раздела; он открывается приближенным, как гора
-   * «Сокращение дробей». Остальные острова пока без режимов — на главном экране они облака. */
+  /* раздел «Десятичные дроби»: остров I — стройка, остров IV — тот же фиолетовый луч и весы, что у «Уравнений»
+   * в обыкновенных дробях, только с десятичными числами. */
   const DEC_LEVELS = [
     { n: 'I', title: 'Сложение, вычитание, умножение десятичных дробей', cls: 'crane', modes: [
       { id: 'decadd', name: 'Сложение и вычитание', icon: 'crane' },
@@ -55,7 +55,7 @@
     { n: 'III', title: 'Деление', cls: 'diner', modes: [
       { id: 'decdiv', name: 'Деление десятичных дробей', icon: 'burger' },
       { id: 'decdivfr', name: 'Деление через обыкновенные дроби', icon: 'fan' } ] },
-    { n: 'IV', title: 'Уравнения', cls: 'fog', modes: [
+    { n: 'IV', title: 'Уравнения', cls: 'dl4', modes: [
       { id: 'decprop', name: 'Пропорции с запятой', icon: 'cups' },
       { id: 'decshift', name: 'Перенос с запятой', icon: 'heli' } ] },
   ];
@@ -67,11 +67,11 @@
         { lvl: 1, art: 'l2', cx: 226, cy: 524, s: 0.8, dx: -0.16, dy: 1, open: 1 / 3 },
         { lvl: 2, art: 'l3', cx: 778, cy: 518, s: 0.8, dx: 0.16, dy: 1, open: 2 / 3 },
       ] },
-    /* soon — остров ещё не нарисован: на его месте всегда облако */
+    /* soon: true у куска — остров ещё не нарисован: на его месте всегда облако (сейчас таких нет) */
     { id: 'dec', title: 'Десятичные дроби', levels: DEC_LEVELS,
       base: { lvl: 0, art: 'crane', cx: 500, cy: 470, s: 1.3 },
       parts: [
-        { lvl: 3, soon: true, cx: 690, cy: 404, s: 0.72, dx: 0.45, dy: -0.9, back: true },
+        { lvl: 3, art: 'beam', cx: 740, cy: 394, s: 0.72, dx: 0.45, dy: -0.9, back: true, tap: -150, open: 1 },
         { lvl: 1, art: 'frisle', cx: 226, cy: 524, s: 0.8, dx: -0.16, dy: 1, open: 1 / 3 },
         { lvl: 2, art: 'diner', cx: 778, cy: 518, s: 0.8, dx: 0.16, dy: 1, open: 2 / 3 },
       ] },
@@ -103,6 +103,16 @@
   };
   const cloud = (x, y, s = 1, o = 1) => `<g transform="translate(${x} ${y}) scale(${s})" opacity="${o}"><path d="M-46 0 Q-62 0 -58 -14 Q-54 -26 -40 -22 Q-36 -42 -14 -38 Q-2 -54 18 -40 Q40 -44 42 -22 Q62 -20 58 -4 Q56 4 44 4Z" fill="#fff" stroke="#c9d6ec" stroke-width="2.4" stroke-linejoin="round"/></g>`;
   const gear = (x, y, r, col) => { let d = ''; for (let i = 0; i < 8; i++) d += `<rect x="${-r * 0.2}" y="${-r * 1.2}" width="${r * 0.4}" height="${r * 0.5}" rx="1" transform="rotate(${i * 45})"/>`; return `<g transform="translate(${x} ${y})"><g class="spin" fill="${col}" stroke="#4b3a7a" stroke-width="1.6">${d}<circle r="${r}"/><circle r="${r * 0.4}" fill="#e9dcff"/></g></g>`; };
+
+  /* остров «Уравнения»: качели-весы, на чашах — части уравнения (a = b), fs — размер цифр */
+  const scales = (a, b, fs = 34) => `<svg viewBox="0 0 400 300" aria-hidden="true">${defs}${under(200, 150, 64)}${grass(200, 150)}
+    <g class="seesaw" style="transform-origin:200px 186px"><rect x="64" y="176" width="272" height="12" rx="6" fill="#e9b25a" stroke="#7a4f12" stroke-width="3"/>
+      <rect x="76" y="166" width="62" height="10" rx="4" fill="#fff3d6" stroke="#7a4f12" stroke-width="2.4"/><rect x="262" y="166" width="62" height="10" rx="4" fill="#fff3d6" stroke="#7a4f12" stroke-width="2.4"/>
+      <text x="107" y="160" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="${fs}" fill="#fff" stroke="#233a7a" stroke-width="2" paint-order="stroke">${a}</text>
+      <text x="293" y="160" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="${fs}" fill="#fff" stroke="#233a7a" stroke-width="2" paint-order="stroke">${b}</text></g>
+    <path d="M200 186 L172 226 L228 226Z" fill="#c9833a" stroke="#6e4311" stroke-width="3" stroke-linejoin="round"/>
+    <circle cx="200" cy="186" r="9" fill="#f6d27a" stroke="#6e4311" stroke-width="3"/>
+    ${pine(70, 228, .7, '#3aa05a')}${pine(330, 228, .7)}${cloud(300, 90, .8, .9)}${cloud(88, 108, .7, .85)}</svg>`;
 
   const ART = {
     l1: () => `<svg viewBox="0 0 400 300" aria-hidden="true">${defs}${under()}${grass()}
@@ -185,18 +195,12 @@
       </g>
       ${pine(52, 236, .6, '#4a9a52')}${pine(352, 238, .65, '#3a8a4c')}
       <path d="M0 196 q30 -10 70 0 t80 0" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" opacity=".22"/></svg>`,
-    l4: () => `<svg viewBox="0 0 400 300" aria-hidden="true">${defs}${under(200, 150, 64)}${grass(200, 150)}
-      <g class="seesaw" style="transform-origin:200px 186px"><rect x="64" y="176" width="272" height="12" rx="6" fill="#e9b25a" stroke="#7a4f12" stroke-width="3"/>
-        <rect x="76" y="166" width="62" height="10" rx="4" fill="#fff3d6" stroke="#7a4f12" stroke-width="2.4"/><rect x="262" y="166" width="62" height="10" rx="4" fill="#fff3d6" stroke="#7a4f12" stroke-width="2.4"/>
-        <text x="107" y="160" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="34" fill="#fff" stroke="#233a7a" stroke-width="2" paint-order="stroke">2x</text>
-        <text x="293" y="160" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="34" fill="#fff" stroke="#233a7a" stroke-width="2" paint-order="stroke">7</text></g>
-      <path d="M200 186 L172 226 L228 226Z" fill="#c9833a" stroke="#6e4311" stroke-width="3" stroke-linejoin="round"/>
-      <circle cx="200" cy="186" r="9" fill="#f6d27a" stroke="#6e4311" stroke-width="3"/>
-      ${pine(70, 228, .7, '#3aa05a')}${pine(330, 228, .7)}${cloud(300, 90, .8, .9)}${cloud(88, 108, .7, .85)}</svg>`,
+    l4: () => scales('2x', '7'),
+    dl4: () => scales('0,2x', '1,4', 29),
   };
 
   /* кусок «Уравнения» для острова раздела: только фиолетовый луч (тот самый «=», что встаёт
-   * барьером в режиме «Перенос через =»). Остров «Уравнения» ещё в разработке. */
+   * барьером в режиме «Перенос через =»). Общий для обыкновенных и десятичных дробей. */
   ART.beam = () => {
     let sp = '';
     for (let i = 0; i < 9; i++) sp += `<circle class="bm-sp" cx="${186 + (i * 37) % 30}" cy="${210 - (i * 23) % 40}" r="${2.2 + (i % 3) * 0.9}" style="animation-delay:${(-i * 0.47).toFixed(2)}s"/>`;
@@ -534,17 +538,6 @@
       ${pine(24, 236, 0.5)}${pine(378, 238, 0.5, '#3aa05a')}
     </svg>`;
   };
-  /* заглушка: остров ещё не нарисован — на его месте пушистое облако со звёздочками */
-  ART.fog = () => {
-    const puff = (x, y, sc, c) => `<g transform="translate(${x} ${y}) scale(${sc})"><path d="M-46 0 Q-62 0 -58 -14 Q-54 -26 -40 -22 Q-36 -42 -14 -38 Q-2 -54 18 -40 Q40 -44 42 -22 Q62 -20 58 -4 Q56 4 44 4Z" fill="${c}" stroke="#c9d6ec" stroke-width="2.4" stroke-linejoin="round"/></g>`;
-    const star = (x, y, sc, d) => `<g transform="translate(${x} ${y}) scale(${sc})"><path class="fg-tw" d="${STAR4}" fill="#fff6b0" stroke="#d99a0b" stroke-width="2.4" style="animation-delay:${d}s"/></g>`;
-    return `<svg viewBox="0 0 400 300" aria-hidden="true"><g class="fg-isle">
-      <g class="fg-a">${puff(130, 190, 1.9, '#eef3fc')}${puff(150, 236, 1.5, '#f7f9ff')}</g>
-      <g class="fg-b">${puff(268, 178, 2.1, '#ffffff')}${puff(244, 232, 1.6, '#f3f6fd')}</g>
-      ${puff(200, 214, 1.7, '#fbfcff')}
-      ${star(116, 128, 0.9, 0)}${star(292, 112, 1, 0.7)}${star(214, 250, 0.7, 1.3)}${star(330, 214, 0.6, 2)}
-    </g></svg>`;
-  };
   ART.crane = () => {
     CR.reset();
     const { S, colX, AX, R, FY, GY, RY, bk, pop, drop } = CR;
@@ -746,10 +739,6 @@
     .hm-sub + .isle { margin-top: 10%; }
     .hm-foot { margin-top: 18%; }
     .isle-art { position: relative; aspect-ratio: 4 / 3; width: 78%; }
-    .fg-a { animation: fgDrift 7s ease-in-out infinite; } .fg-b { animation: fgDrift 8s ease-in-out -3s infinite reverse; }
-    .fg-tw { transform-box: fill-box; transform-origin: center; animation: fgTw 2.4s ease-in-out infinite; }
-    @keyframes fgDrift { 50% { transform: translateX(8px); } }
-    @keyframes fgTw { 50% { transform: scale(.55) rotate(25deg); opacity: .6; } }
     .isle.r .isle-art { margin-left: auto; } .isle.l .isle-art { margin-right: auto; }
     .isle-art > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 14px 14px rgba(0, 0, 0, .28)); animation: hmFloat 6s ease-in-out infinite; }
     .isle:nth-child(odd) .isle-art > svg { animation-delay: -2.5s; }
@@ -934,6 +923,7 @@
     l2: [],
     l3: [['cloudfx', 2, 18, 'bigcloud'], ['teeth', 24, 66, 'jaw'], ['teeth', 24, 74, 'jaw'], ['teeth', 24, 70, 'jaw'], ['teeth', 24, 68, 'jaw'], ['teeth', 24, 72, 'jaw']],
     l4: [['conveyor', 10, 26], ['cups', 82, 38]],
+    dl4: [['heli', 10, 26], ['cups', 82, 38]],
   };
   const GEAR1 = (() => { let d = ''; for (let i = 0; i < 8; i++) d += `<rect x="-4" y="-21" width="8" height="10" rx="2" transform="rotate(${i * 45})"/>`; return `<svg viewBox="-24 -24 48 48"><g fill="#a98cf0" stroke="#4b3a7a" stroke-width="2.4" stroke-linejoin="round">${d}<circle r="15"/></g><circle r="6" fill="#fff4d6" stroke="#4b3a7a" stroke-width="2.4"/></svg>`; })();
   const CLOUDFX = `<svg viewBox="0 0 120 90"><g class="cfx-r" stroke="#6f8be8" stroke-width="3.4" stroke-linecap="round"><path d="M34 52 l-4 12"/><path d="M52 54 l-4 12"/><path d="M70 52 l-4 12"/><path d="M88 54 l-4 12"/></g><path d="M22 48 Q6 48 10 34 Q14 22 28 26 Q32 8 54 12 Q66 -2 84 12 Q104 8 106 28 Q122 30 116 44 Q114 50 102 50Z" fill="#fff" stroke="#b9c7ea" stroke-width="3" stroke-linejoin="round"/></svg>`;
