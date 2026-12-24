@@ -392,7 +392,7 @@
       const end = () => { svg.remove(); g.remove(); reelG.style.rotate = ''; res(); };
       (function frame(now) {
         if (state !== st) { end(); return; }
-        const el = now - t0;
+        const el = Math.max(0, now - t0);                               // первый кадр бывает помечен временем раньше t0
         if (el < tA) {                                                // полёт: разгон, без зависания
           const k = el / tA, p = Math.pow(k, 1.5), u = 1 - p;
           const x = u * u * x0 + 2 * u * p * qx + p * p * c1x, y = u * u * y0 + 2 * u * p * qy + p * p * c1y;
@@ -686,7 +686,7 @@
     setStats(lvlOf(), solved);
     resultText.textContent = `${tk.str} ${sign()} ${tk.mult} = ${tk.ans}`;
     after.classList.add('show');
-    if (solved >= TOTAL) setTimeout(offerDone, T(900));
+    if (solved >= TOTAL) window.MG.doneSoon('dec10', offerDone, T(900));
     setTimeout(() => nextBtn.focus({ preventScroll: true }), T(300));
   }
 

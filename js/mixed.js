@@ -813,8 +813,7 @@
       leaveHeli();
       return;
     }
-    d.px = e.clientX;
-    d.py = e.clientY;
+    if (e.type !== 'pointercancel') { d.px = e.clientX; d.py = e.clientY; }   // у отменённого касания координат нет
 
     const st = state;
     const gc = glueTarget(d);
@@ -1244,7 +1243,9 @@
     const x = t[0];
     const ok = (x.kind === 'mixed' && spec.rn && x.w === spec.rw && x.n === spec.rn && x.d === spec.rd)
       || (x.kind === 'whole' && !spec.rn && x.w === spec.rw);
-    if (ok) finish();
+    if (ok) { finish(); return; }
+    /* собрали верно, но дробь ещё сокращается: 4 6/8 вместо 4 3/4 — подсказываем, а не молчим */
+    if (x.kind === 'mixed' && x.w === spec.rw && x.n * spec.rd === x.d * spec.rn) indivisible(elOf(x), 'дробь ещё можно сократить — раздели вертолётом');
   }
 
   async function finish() {

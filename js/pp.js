@@ -935,7 +935,7 @@
     resultText.innerHTML = `x = ${rd === 1 ? rn : mf(rn, rd)}`;
     solved++;
     setStats(levelOf(solved), solved);
-    if (cfg.total && solved >= cfg.total) setTimeout(offerDone, T(1200));
+    if (cfg.total && solved >= cfg.total) window.MG.doneSoon(NAME, offerDone, T(1200));
 
     after.classList.add('show');
     ['num', 'den'].forEach((k) => burst(st.sides[k].toks[0].el, '#16a34a', 14));

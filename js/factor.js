@@ -199,12 +199,12 @@
       };
     }
     if (solved === AXE_FROM) {                       // знакомство с топором: знаменатель сократится целиком
-      round++;
-      return {
+      const spec = {
         kind: 'num-p',
         num: [{ c: 2, vars: [{ n: 'x', e: 2 }], neg: false }, { c: 6, vars: [{ n: 'x', e: 1 }], neg: false }],
         den: [{ c: 2, vars: [{ n: 'x', e: 1 }], neg: false }],
       };
+      if (specKey(spec) !== lastKey) { round++; return spec; }   // «Другая задача» должна давать другую
     }
     const lvl = levelOf(solved);
     const kinds = lvl >= 3 ? KINDS_ALL : KINDS_EASY;
@@ -319,7 +319,17 @@
   function render() {
     renderRow(rows.num, sideItems(state.sides.num));
     renderRow(rows.den, sideItems(state.sides.den));
+    shrinkToFit();
     fitBar();
+  }
+
+  /* разложенная сумма стала шире экрана — уменьшаем шрифт, чтобы до каждого числа можно было дотянуться */
+  function shrinkToFit() {
+    const need = Math.max(rowWidth(rows.num), rowWidth(rows.den)), avail = Math.min(window.innerWidth * 0.94, 940) - 12;
+    if (need <= avail) return;
+    state.shrunk = true;
+    state.fontFit = parseFloat(getComputedStyle(fractionEl).fontSize) * avail / need;
+    applyFontSize();
   }
 
   function fitBar(instant) {
@@ -342,12 +352,14 @@
   }
   function fitFontSize() {
     const avail = Math.min(window.innerWidth * 0.94, 940) - 24;
+    state.shrunk = false;
     state.fontFit = avail / estimateEm(state.spec);
     applyFontSize();
+    shrinkToFit();
   }
   function applyFontSize() {
     if (!state) return;
-    fractionEl.style.fontSize = `${Math.max(24, Math.min(64, state.fontFit))}px`;
+    fractionEl.style.fontSize = `${Math.max(state.shrunk ? 14 : 24, Math.min(64, state.fontFit))}px`;
     fitBar(true);
   }
   window.addEventListener('resize', () => {
@@ -964,7 +976,7 @@
     [...rows.num.children, ...rows.den.children]
       .filter((el) => el.classList.contains('token') && el.offsetParent)
       .forEach((el) => burst(el, '#16a34a', 6));
-    if (solved >= TOTAL) setTimeout(offerDone, T(900));
+    if (solved >= TOTAL) window.MG.doneSoon('factor', offerDone, T(900));
     setTimeout(() => nextBtn.focus({ preventScroll: true }), T(300));
   }
 

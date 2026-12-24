@@ -639,7 +639,7 @@
     setTimeout(() => { if (state === st) { snd('pop'); burst(ansSpans[ansSpans.length - 1], '#16a34a', 14); } }, T(300 + ansSpans.length * 60));
     resultText.textContent = `${tk.a} × ${tk.b} = ${tk.total}`;
     after.classList.add('show');
-    if (solved >= TOTAL) setTimeout(offerDone, T(900));
+    if (solved >= TOTAL) window.MG.doneSoon('decmul', offerDone, T(900));
     setTimeout(() => nextBtn.focus({ preventScroll: true }), T(300));
   }
   function puff(x, y) {
@@ -812,7 +812,7 @@
     setStats(lvlOf(), solved);
     resultText.textContent = `${tk.dA} × ${tk.dB} = ${tk.ans}`;
     after.classList.add('show');
-    if (solved >= TOTAL) setTimeout(offerDone, T(900));
+    if (solved >= TOTAL) window.MG.doneSoon('decmul', offerDone, T(900));
     setTimeout(() => nextBtn.focus({ preventScroll: true }), T(300));
   }
 

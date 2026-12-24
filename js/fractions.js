@@ -43,7 +43,7 @@
   /* ---------- генерация дроби ---------- */
   function pickFraction() {
     if (solved === 0 && lastPair === '') return [15, 21];     // как на эскизе
-    if (solved === 4) return [14, 12];                          // знакомство с молнией: после сокращения остаётся 2·3
+    if (solved === 4 && lastPair !== '14/12') return [14, 12];   // знакомство с молнией: после сокращения остаётся 2·3
     if (solved < 4) {                                           // примеры 1–4: каждое число — не больше двух простых множителей
       const P = [2, 3, 5, 7];
       for (let i = 0; i < 200; i++) {
@@ -477,7 +477,7 @@
     setStats(levelOf(solved), solved);
 
     after.classList.add('show');
-    if (solved >= TOTAL) setTimeout(offerDone, 900);
+    if (solved >= TOTAL) window.MG.doneSoon('cancel', offerDone, 900);
     ['num', 'den'].forEach((k) => burst(st.sides[k].toks[0].el, '#16a34a', 14));
     setTimeout(() => nextBtn.focus({ preventScroll: true }), T(300));
   }

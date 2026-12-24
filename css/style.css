@@ -437,10 +437,13 @@ body[data-tool="bolt"] .stage, body[data-tool="bolt"] .stage .token { cursor: va
 
 @media (max-width: 640px) {
   .toolbar { gap: 2px; padding: 6px; max-width: calc(100vw - 12px); bottom: max(8px, env(safe-area-inset-bottom)); border-radius: 20px; }
-  .tool { width: clamp(38px, calc((100vw - 40px) / 8), 56px); padding: 6px 1px 4px; font-size: .56rem; }
+  .tool { width: clamp(30px, calc((100vw - 44px) / 8), 56px); padding: 6px 1px 4px; font-size: .56rem; }
   .tool svg { width: 30px; height: 30px; }
   .tool .key { display: none; }
   .stage { padding: 8px 10px 100px; }
+}
+@media (max-width: 350px) {
+  .tool { font-size: .46rem; }                       /* 8 инструментов на узком экране: подписи не налезают друг на друга */
 }
 @media (max-width: 520px) {
   .top { padding: 12px 16px; }

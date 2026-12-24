@@ -77,7 +77,10 @@
     const vals = boxes.map((b) => b.textContent.trim());
     const key = (d) => ov.querySelector(`.k[data-d="${d}"]`);
     const i = vals[0] === want[0] ? (vals[1] === want[1] ? 2 : 1) : 0;
-    if (i < 2 && !want[i].startsWith(vals[i])) { hide(); return; }       // ошибся — подсказка ждёт
+    if (i < 2 && !want[i].startsWith(vals[i])) {     // ошибся — ведём к «стереть» (сначала в клетку с ошибкой)
+      if (boxes[i].classList.contains('on')) point(key('x'), 'Не та цифра — сотри её', `cx${i}`); else point(boxes[i], 'Здесь ошибка — нажми на эту клетку', `ce${i}`);
+      return;
+    }
     if (i === 2) { point(ov.querySelector('.k.go'), 'Готово — нажми галочку', 'cgo'); return; }
     if (i === 1 && !boxes[1].classList.contains('on')) { point(boxes[1], 'Теперь второй множитель — нажми на него', 'cb1'); return; }
     const d = want[i][vals[i].length];
@@ -177,8 +180,8 @@
     point(s.el, s.text, s.text, mode.querySelector('.fraction, .fracs, .sh-eqn'), s.to);
   }
 
-  let fin = false;
-  document.addEventListener('pointerdown', (e) => { if (e.target.closest && e.target.closest('.token') && lastKey.startsWith('g2')) { fin = true; hide(); } }, true);
+  let fin = 0, finAt = 0;                            // сколько цветных чисел было и когда нажали на второе из пары: пока они стираются, палец не мешает
+  document.addEventListener('pointerdown', (e) => { if (e.target.closest && e.target.closest('.token') && lastKey.startsWith('g2')) { fin = document.querySelectorAll('#num .token.paired, #den .token.paired').length; finAt = Date.now(); hide(); } }, true);
   const shown = (id) => { const m = document.getElementById(id); return !!m && !m.hidden; };
   function tick() {
     if (active && shown('mode-ext')) { tickExt(); return; }
@@ -190,7 +193,7 @@
     if (active && shown('mode-decdiv')) { tickStep('decdiv'); return; }
     if (active && shown('mode-decdivfr')) { tickStep('decdivfr'); return; }
     for (const id of ['prop', 'shift', 'decprop', 'decshift']) if (active && shown(`mode-${id}`)) { tickStep(id); return; }
-    if (!active || !shown('mode-cancel')) { hide(); fin = false; return; }
+    if (!active || !shown('mode-cancel')) { hide(); fin = 0; return; }
     const after = document.getElementById('after');
     if (after && after.classList.contains('show')) { hide(); return; }
     const ov = document.querySelector('.clip-ov:not(.out)');
@@ -207,7 +210,8 @@
       return;
     }
     const paired = toks.filter((t) => t.classList.contains('paired'));
-    if (fin) { hide(); if (!paired.length) fin = false; return; }
+    if (fin && paired.length >= fin && Date.now() - finAt < 3000) { hide(); return; }
+    fin = 0;
     if (paired.length) {
       if (tool !== 'glove' && toolBtn('glove')) { point(toolBtn('glove'), 'Теперь возьми ластик — он сокращает одинаковые множители', 'gb'); return; }
       const sel = toks.find((t) => t.classList.contains('sel'));

@@ -62,7 +62,7 @@
   const FIRST = [['0,3', '0,4'], ['0,6', '0,2'], ['0,6', '1,5'], ['0,9', '0,6'], ['0,15', '0,6'], ['1,2', '0,08'], ['3', '0,25'], ['2,4', '0,06']];
   let firstRun = true;
   function pick() {
-    if (firstRun && FIRST[solved]) return make(...FIRST[solved]);
+    if (firstRun && FIRST[solved] && FIRST[solved].join(':') !== lastKey) return make(...FIRST[solved]);
     const L = lvlOf(), second = solved % 2 === 1;
     for (let i = 0; i < 500; i++) {
       let a, b;
@@ -398,7 +398,7 @@
     resultText.textContent = `${st.task.a} : ${st.task.b} = ${ans}`;
     layout(st);
     after.classList.add('show');
-    if (solved >= TOTAL) setTimeout(offerDone, T(1200));
+    if (solved >= TOTAL) window.MG.doneSoon('decdivfr', offerDone, T(1200));
     setTimeout(() => nextBtn.focus({ preventScroll: true }), T(300));
   }
 

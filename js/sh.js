@@ -441,11 +441,7 @@
     let flipped = false;
     const arrival = heli.arrive(c0.x, c0.y - hOff(), 700).then(() => { ready = true; heli.place(px, py - hOff()); placeGhost(px, py); });
 
-    const move = (ev) => {
-      px = ev.clientX; py = ev.clientY;
-      if (!ready || !alive) return;
-      heli.place(px, py - hOff());
-      placeGhost(px, py);
+    const checkSide = () => {
       const side = px < bc.x ? 'L' : 'R';
       const f = side !== origin;
       if (f !== flipped) {
@@ -456,6 +452,14 @@
         paintHeli(flipped ? vFlip : t.v, true);
         bump(ghostEl);
       }
+    };
+    const move = (ev) => {
+      if (!alive) return;
+      px = ev.clientX; py = ev.clientY;
+      if (!ready) return;
+      heli.place(px, py - hOff());
+      placeGhost(px, py);
+      checkSide();
     };
     const up = async () => {
       window.removeEventListener('pointermove', move);
@@ -470,6 +474,7 @@
         await barrier.close();                           // иначе поле барьера останется на экране
         return;
       }
+      checkSide();                                       // палец мог перенести и отпустить слагаемое раньше, чем прилетел вертолёт
       if (!flipped) await cancelDrag(); else await commitDrag();
 
       async function cancelDrag() {
@@ -751,7 +756,7 @@
     resultText.innerHTML = `x = ${fmt(ans)}`;
     solved++;
     setStats(levelOf(solved), solved);
-    if (cfg.total && solved >= cfg.total) setTimeout(offerDone, T(1200));
+    if (cfg.total && solved >= cfg.total) window.MG.doneSoon(NAME, offerDone, T(1200));
     [...boxes.L.querySelectorAll('.sh-t'), ...boxes.R.querySelectorAll('.sh-t')].forEach((e) => burst(e, '#16a34a', 10));
     after.classList.add('show');
     setTimeout(() => nextBtn.focus({ preventScroll: true }), T(300));

@@ -6,7 +6,9 @@
   const STEPS_DEFAULT = 8;
   /* 8 задач — четыре стадии по две (обезьяна, человек, профессор, робот);
    * режим может задать своё число задач: MG.modes[имя].total (у «Общего знаменателя» — 12, по 3 на стадию) */
-  const stepsNow = () => (MG.active && MG.active.total) || STEPS_DEFAULT;
+  /* режим без total: цель та же, что у его острова на карте, — полоска и остров показывают одно и то же */
+  const goalNow = () => { const id = MG.goalOf && Object.keys(MG.modes).find((k) => MG.modes[k] === MG.active); return id ? MG.goalOf(id) : 0; };
+  const stepsNow = () => (MG.active && MG.active.total) || goalNow() || STEPS_DEFAULT;
 
   /* Свои SVG вместо эмодзи — одинаково на Windows, iPhone и Android */
   const ART = {
