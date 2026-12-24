@@ -460,6 +460,8 @@
   <script src="js/decshift.js?v=351"></script>
   <script src="js/home.js?v=351"></script>
   <script src="js/app.js?v=351"></script>
+  <script src="js/intro.js?v=351"></script>
+  <script>if (!document.getElementById('home').hidden) MG.intro.play();</script>
   <script>
     if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
       window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
