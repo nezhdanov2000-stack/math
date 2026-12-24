@@ -165,7 +165,7 @@
     solved++;
     setStats(lvlOf(), solved);
     after.classList.add('show');
-    if (solved >= TOTAL) setTimeout(offerDone, T(900));
+    if (solved >= TOTAL) window.MG.doneSoon('ext', offerDone, T(900));
     burst(wholeEl, '#16a34a', 14);
     burst(numRow.firstChild, '#16a34a', 10);
     setTimeout(() => nextBtn.focus({ preventScroll: true }), T(300));

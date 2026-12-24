@@ -458,7 +458,11 @@
     site.classList.add('drag');
     await moveHook(it.x + offOf(it.op), it.y - 30, 160);   // подняли
     if (state !== st) return;
-    if (drag.up) { drop(st); return; }
+    if (drag.up) {                                          // палец уже отпустил число: кран доносит его туда, где отпустили
+      await moveHook(drag.p.x, drag.p.y - LIFT(), 420);
+      if (state !== st) return;
+      drop(st); return;
+    }
     C.tgt = { x: drag.p.x, y: drag.p.y - LIFT() };
   }
   function onMove(e) {
@@ -698,7 +702,7 @@
 
   window.addEventListener('keydown', (e) => {
     const st = state;
-    if (!st || st.phase !== 'type' || !st.tab || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!st || st.phase !== 'type' || !st.tab || MG.active !== MG.modes.decadd || e.ctrlKey || e.metaKey || e.altKey) return;
     if (/^\d$/.test(e.key)) { type(st, e.key); e.preventDefault(); e.stopPropagation(); }
     else if (e.key === ',' || e.key === '.') { type(st, ','); e.preventDefault(); e.stopPropagation(); }
   }, true);
@@ -967,7 +971,7 @@
     setTimeout(() => { if (state === st) { snd('pop'); burst(ansEl, '#16a34a', 14); } }, T(d2 + 450));
     resultText.textContent = `${str(tk.A)} ${fmtSign(tk.sign)} ${str(tk.B)} = ${tk.ans}`;
     after.classList.add('show');
-    if (solved >= TOTAL) setTimeout(offerDone, T(900));
+    if (solved >= TOTAL) window.MG.doneSoon('decadd', offerDone, T(900));
     setTimeout(() => nextBtn.focus({ preventScroll: true }), T(300));
   }
 

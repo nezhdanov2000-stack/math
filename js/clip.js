@@ -282,6 +282,19 @@
     @keyframes clDockIn { from { translate: -50% 105%; } }
     @keyframes clDockOut { to { translate: -50% 105%; } }
     @media (max-height: 700px) { .clip-ov.dock .k, .clip-ov.dock.dv .k { height: 46px; font-size: 2.3rem; } }
+    /* невысокий экран: планшет компактнее, чтобы над ним осталось место для дроби */
+    @media (max-height: 700px) {
+      .clip-ov.dock:not(.dv) .clip { padding-top: 20px; }
+      .clip-ov.dock:not(.dv) .paper { padding-top: 12px; }
+      .clip-ov.dock:not(.dv) .top { display: none; }
+      .clip-ov.dock:not(.dv) .eq { margin: 0 40px 2px 0; font-size: 2.5rem; gap: 8px; }
+      .clip-ov.dock:not(.dv) .bx { min-width: 54px; height: 50px; padding: 0 6px; }
+      .clip-ov.dock:not(.dv) .cls { top: 12px; right: 6px; }
+      .clip-ov.dock:not(.dv) .msg { min-height: 1.1em; font-size: 1.15rem; }
+      .clip-ov.dock:not(.dv) .pad { gap: 6px; margin-top: 2px; }
+      .clip-ov.dock:not(.dv) .k { height: 42px; }
+    }
+    @media (max-height: 600px) { .clip-ov.dock:not(.dv) .k { height: 38px; font-size: 2rem; } }
     @media (prefers-reduced-motion: reduce) { .clip, .clip .top .hm { animation: none; } }
   `;
   document.head.append(css);
@@ -311,13 +324,13 @@
       document.body.append(ov);
       /* камера: сдвигаем экран вверх, чтобы число осталось видно над планшетом */
       const stg = fromEl && fromEl.closest('.stage');
-      const scEl = fromEl ? (fromEl.closest('.fraction, #fraction') || fromEl) : null;
+      const scEl = fromEl ? (fromEl.closest('.fraction, .fracs') || fromEl) : null;   // вся запись целиком, а не одно число
       if (stg) {
-        const tabTop = innerHeight - board.offsetHeight, r = fromEl.getBoundingClientRect();
-        const fr = (fromEl.closest('.fraction, #fraction') || fromEl).getBoundingClientRect();
+        const tabTop = innerHeight - board.offsetHeight, r = fromEl.getBoundingClientRect(), fr = scEl.getBoundingClientRect();
         const top = Math.min(r.top, fr.top), bot = Math.max(r.bottom, fr.bottom);
-        const sh = Math.max(0, top - 150);
-        const avail = tabTop - 24 - 150, sc = Math.min(1, avail / Math.max(1, bot - top));
+        const head = document.querySelector('.top'), up = Math.max(150, (head ? head.getBoundingClientRect().bottom : 0) + 14);   // выше — шапка с полоской прогресса
+        const sh = Math.max(0, top - up);
+        const avail = tabTop - 24 - up, sc = Math.max(0.4, Math.min(1, avail / Math.max(1, bot - top)));
         stg.style.transition = 'transform .6s cubic-bezier(.3,1.15,.4,1)';
         stg.style.transform = sh > 0 ? `translateY(${-sh}px)` : '';
         if (sc < 1) { scEl.style.transformOrigin = '50% 0'; scEl.style.transition = 'scale .6s cubic-bezier(.3,1.15,.4,1)'; scEl.style.scale = String(sc); }
@@ -624,7 +637,7 @@
           if (dg === 'x') c.val = c.val.slice(0, -1);
           else if (c.val.length < c.exp.length) c.val += dg;
           paintCell();
-          if (dg !== 'x' && c.val.length === c.exp.length) setTimeout(submit, 180);
+          if (dg !== 'x' && c.val.length === c.exp.length) setTimeout(() => { if (cells[ci] === c && c.val.length === c.exp.length) submit(); }, 180);   // за это время клетку могли сдать «✓» или стереть цифру
         }
         mount(cells[0]); refreshRows(0); paintCell();
         return { type, submit, paintPv };
@@ -1061,7 +1074,7 @@
         if (dg === 'x') c.val = c.val.slice(0, -1);
         else if (c.val.length < c.exp.length) c.val += dg;
         paintCell();
-        if (dg !== 'x' && c.val.length === c.exp.length) setTimeout(submit, 180);
+        if (dg !== 'x' && c.val.length === c.exp.length) setTimeout(() => { if (cells[ci] === c && c.val.length === c.exp.length) submit(); }, 180);   // за это время клетку могли сдать «✓» или стереть цифру
       }
       mount(cells[0]); refreshRows(0); paintCell(); paintAns();
 

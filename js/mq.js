@@ -128,14 +128,15 @@
   }
 
   /* Размер шрифта под самую широкую запись (когда всё разложено) */
-  function fitFontSize(n, d) {
-    const est = (x) => {
-      const f = factorize(x);
-      if (!f.length) return 1;
+  function fitFontSize() {
+    /* считаем по числам, что стоят в дроби: единица (3/1 · 1/12) тоже занимает место */
+    if (!state.v0) state.v0 = { num: state.sides.num.toks.map((t) => t.value), den: state.sides.den.toks.map((t) => t.value) };
+    const est = (key) => {
+      const f = state.v0[key].flatMap((v) => (v > 1 ? factorize(v) : [1]));
       return f.reduce((w, p) => w + 0.62 * String(p).length + 0.46, 0) + 0.95 * (f.length - 1);
     };
     const avail = Math.min(window.innerWidth * 0.94, 760) - 24;
-    const em = Math.max(est(n), est(d), 3);
+    const em = Math.max(est('num'), est('den'), 3);
     state.fontFit = avail / em;
     applyFontSize();
   }
@@ -257,7 +258,7 @@
 
   /* шрифт: влезает и разложенная дробь, и исходная запись со смешанными числами */
   function fitAll() {
-    fitFontSize(state.n, state.d);
+    fitFontSize();
     if (state.phase === 'B') return;
     const avail = Math.min(window.innerWidth * 0.94, 760) - 24;
     const w = pairEl.getBoundingClientRect().width;

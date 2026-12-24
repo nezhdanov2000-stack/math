@@ -69,10 +69,13 @@
   /* эффекты рисуются прямо в <body> (position: fixed). При выходе из режима всё,
    * что не относится к каркасу страницы, убираем — иначе зависшие ленты, вертолёты
    * и призраки остаются поверх следующего экрана. */
-  const KEEP = '#home, .snd-ctl, .top, .stage, .toolbar, .jk-follow, script, style, link';
+  const KEEP = '#home, .snd-ctl, .top, .stage, .toolbar, .jk-follow, #mx-fire-defs, script, style, link';
   function sweepFx() {
     [...document.body.children].forEach((el) => { if (!el.matches(KEEP)) el.remove(); });
   }
+
+  /* окно «Уровень пройден!» с задержкой: если за это время вышли из режима — не показываем его поверх карты */
+  const doneSoon = (id, show, ms) => setTimeout(() => { if (MG.active && MG.active === MG.modes[id]) show(); }, ms);
 
   const COLORS = {
     2: '#3b82f6', 3: '#ef4444', 5: '#10b981', 7: '#f59e0b',
@@ -487,7 +490,7 @@
 
   Object.assign(MG, {
     gcd, spf, isPrime, factorize,
-    $, T, sleep, EASE, ri, rnd, pick, center, wait, levelOf, PENALTY, hinter, sweepFx,
+    $, T, sleep, EASE, ri, rnd, pick, center, wait, levelOf, PENALTY, hinter, sweepFx, doneSoon,
     colorOf, setStats, mf, rowWidth,
     snapshot, play, ghost, burst, popIn, bump, shake, indivisible, rocket, explode,
     smash, crumble,

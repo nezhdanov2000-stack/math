@@ -344,8 +344,8 @@
    * Раунд
    * ============================================================ */
   /* кувалда появляется на панели вместе с составными знаменателями (стадия «человек») */
-  function unlockHammer() {
-    const set = window.MG.tools.sets[cfg.id], on = solved >= HAMMER_FROM, has = set.includes('hammer');
+  function unlockHammer(need) {
+    const set = window.MG.tools.sets[cfg.id], on = !!need || solved >= HAMMER_FROM, has = set.includes('hammer');
     if (on === has) return;
     if (on) set.unshift('hammer'); else set.splice(set.indexOf('hammer'), 1);
     if (stage.hidden) return;
@@ -448,7 +448,7 @@
   }
 
   function onPointerDown(tok, e) {
-    if (!state || state.finished || state.busy || state.zapping || tok.role !== 'drag' || e.button > 0) return;
+    if (!state || state.finished || state.busy || state.zapping || tok.role !== 'drag' || e.button > 0 || drag) return;   // drag — карта уже в руке (второй палец)
     if (window.MG.tools.current() !== 'joker') return;   // кувалда/ластик обрабатывают клик сами (см. onClick)
     e.preventDefault();
     const g = ghost(tok.el);
@@ -644,6 +644,7 @@
     st.zapping = false;
     if (state !== st) return;
     refreshRoles();                                  // новое произведение может быть перетаскиваемым
+    if (!densEqual() && F.den.some(isComposite)) unlockHammer(true);   // молния склеила 2 · 3 → 6 до приведения: без кувалды отсюда не выйти
     if (!st.ready && densEqual()) ready(); else updateHint();
   }
   fracsEl.addEventListener('click', boltClick);
@@ -820,7 +821,7 @@
     setStats(levelOf(solved), solved);
 
     after.classList.add('show');
-    if (solved >= TOTAL) setTimeout(offerDone, T(900));
+    if (solved >= TOTAL) window.MG.doneSoon('common', offerDone, T(900));
     fracsEl.querySelectorAll('.token').forEach((el) => burst(el, '#16a34a', 10));
     setTimeout(() => nextBtn.focus({ preventScroll: true }), T(300));
   }

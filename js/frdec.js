@@ -454,7 +454,7 @@
     resultText.textContent = `${label(st.task)} = ${st.dec}`;
     layout(st);
     after.classList.add('show');
-    if (solved >= TOTAL) setTimeout(offerDone, T(1200));
+    if (solved >= TOTAL) window.MG.doneSoon('frdec', offerDone, T(1200));
     setTimeout(() => nextBtn.focus({ preventScroll: true }), T(300));
   }
 

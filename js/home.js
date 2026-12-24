@@ -1056,6 +1056,7 @@
   /* режимы острова «Сокращение дробей» — по 8 задач (4 стадии по 2) */
   /* «Общий знаменатель» — 12 задач (4 стадии по 3) */
   const goalOf = (id) => (['cancel', 'ext', 'factor', 'decadd', 'decmul', 'dec10', 'decfr', 'frdec', 'frdiv', 'decdiv', 'decdivfr', 'decprop', 'decshift'].includes(id) ? 8 : id === 'common' ? 12 : GOAL);
+  MG.goalOf = goalOf;                              // столько же шагов у полоски прогресса в режиме (progress.js)
   const RC = 2 * Math.PI * 40;
   function ringSvg(done, total) {
     const f = total ? done / total : 0, full = f >= 1;

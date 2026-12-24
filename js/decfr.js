@@ -375,7 +375,7 @@
     setStats(lvlOf(), solved);
     resultText.textContent = `${tk.str} = ${tk.num}/${tk.den}`;
     after.classList.add('show');
-    if (solved >= TOTAL) setTimeout(offerDone, T(1200));
+    if (solved >= TOTAL) window.MG.doneSoon('decfr', offerDone, T(1200));
     setTimeout(() => nextBtn.focus({ preventScroll: true }), T(300));
   }
 

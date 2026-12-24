@@ -317,7 +317,7 @@
   let drag = null;
   world.addEventListener('pointerdown', (e) => {
     const st = state;
-    if (!st) return;
+    if (!st || drag) return;                                         // одна цифра уже в руке — второй палец не мешает
     const el = e.target.closest('.hp-d.m');
     if (el && !el.classList.contains('took') && st.phase === 'load') {
       e.preventDefault();
@@ -330,7 +330,7 @@
       document.body.append(g);
       g.animate([{ scale: '1', rotate: '0deg' }, { scale: '1.3', rotate: '-6deg' }], { duration: T(180), easing: 'ease-out', fill: 'forwards' });   // цифра «поднимается» в руке
       el.classList.add('took');
-      drag = { st, el, g };
+      drag = { st, el, g, id: e.pointerId };
       try { world.setPointerCapture(e.pointerId); } catch (err) { /* нет захвата */ }
       snd('tick');
       return;
@@ -339,13 +339,13 @@
   });
   const inZone = (st, x, y) => { const gr = st.gun.getBoundingClientRect(); return x > gr.left - 50 && x < gr.right + 30 && y > gr.top - 60 && y < gr.bottom + 50; };
   world.addEventListener('pointermove', (e) => {
-    if (!drag) return;
+    if (!drag || e.pointerId !== drag.id) return;
     Object.assign(drag.g.style, { left: `${e.clientX}px`, top: `${e.clientY}px` });
     const hot = inZone(drag.st, e.clientX, e.clientY);              // ружьё подсвечивается, когда цифру можно отпустить
     drag.st.gun.classList.toggle('hot', hot); drag.st.reel.classList.toggle('hot', hot && drag.el.textContent === '0');
   });
   const endDrag = (e) => {
-    if (!drag) return;
+    if (!drag || e.pointerId !== drag.id) return;
     const { st, el, g } = drag; drag = null;
     if (state !== st) { g.remove(); return; }
     st.gun.classList.remove('hot'); st.reel.classList.remove('hot');
@@ -392,7 +392,7 @@
       const end = () => { svg.remove(); g.remove(); reelG.style.rotate = ''; res(); };
       (function frame(now) {
         if (state !== st) { end(); return; }
-        const el = now - t0;
+        const el = Math.max(0, now - t0);                               // первый кадр бывает помечен временем раньше t0
         if (el < tA) {                                                // полёт: разгон, без зависания
           const k = el / tA, p = Math.pow(k, 1.5), u = 1 - p;
           const x = u * u * x0 + 2 * u * p * qx + p * p * c1x, y = u * u * y0 + 2 * u * p * qy + p * p * c1y;
@@ -686,7 +686,7 @@
     setStats(lvlOf(), solved);
     resultText.textContent = `${tk.str} ${sign()} ${tk.mult} = ${tk.ans}`;
     after.classList.add('show');
-    if (solved >= TOTAL) setTimeout(offerDone, T(900));
+    if (solved >= TOTAL) window.MG.doneSoon('dec10', offerDone, T(900));
     setTimeout(() => nextBtn.focus({ preventScroll: true }), T(300));
   }
 

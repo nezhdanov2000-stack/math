@@ -120,16 +120,24 @@
   }
 
   /* Размер шрифта под самую широкую запись (когда всё разложено) */
-  function fitFontSize(n, d) {
-    const est = (x) => {
-      const f = factorize(x);
-      if (!f.length) return 1;
+  function fitFontSize() {
+    /* считаем по числам, что стоят в дроби: единица (3/1 · 1/12) тоже занимает место */
+    if (!state.v0) state.v0 = { num: state.sides.num.toks.map((t) => t.value), den: state.sides.den.toks.map((t) => t.value) };
+    const est = (key) => {
+      const f = state.v0[key].flatMap((v) => (v > 1 ? factorize(v) : [1]));
       return f.reduce((w, p) => w + 0.62 * String(p).length + 0.46, 0) + 0.95 * (f.length - 1);
     };
     const avail = Math.min(window.innerWidth * 0.94, 760) - 24;
-    const em = Math.max(est(n), est(d), 3);
+    const em = Math.max(est('num'), est('den'), 3);
     state.fontFit = avail / em;
     applyFontSize();
+    /* исходный пример из двух дробей тоже должен влезать в экран */
+    if (pairEl.style.display === 'none') return;
+    const w = pairEl.getBoundingClientRect().width;
+    if (w > avail) {
+      state.fontFit = parseFloat(stage.style.fontSize) * avail / w;
+      applyFontSize();
+    }
   }
   function applyFontSize() {
     if (!state) return;
@@ -140,7 +148,7 @@
     if (state.aligned && state.phase === 'A') alignCols();
   }
   window.addEventListener('resize', () => {
-    if (state && !$('#mode-div').hidden) fitFontSize(state.n, state.d);
+    if (state && !$('#mode-div').hidden) fitFontSize();
   });
 
   /* ============================================================
@@ -219,7 +227,7 @@
     fractionEl.classList.add('nodots', 'hidden');
     sync(st.sides.num);
     sync(st.sides.den);
-    fitFontSize(n, m);
+    fitFontSize();
     alignCols();
     st.aligned = true;
     fitPairBars();

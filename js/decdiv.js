@@ -103,7 +103,7 @@
       const t = make(fmt(Q * k, db), fmt(k, db));
       if (t.Dn < 2 || t.N > 99999 || nFac(t.N) > 7 || t.z !== Math.max(decs(t.a), decs(t.b))) continue;
       if (`${t.a}:${t.b}` === lastKey) continue;
-      if (L === 2 && i < 40 && solved === 2) return make('12,5', '0,05');
+      if (solved === 2 && lastKey !== '12,5:0,05') return make('12,5', '0,05');
       return t;
     }
     return make('12,5', '0,05');
@@ -500,7 +500,7 @@
     resultText.textContent = `${st.task.a} : ${st.task.b} = ${st.task.Q}`;
     layout(st);
     after.classList.add('show');
-    if (solved >= TOTAL) setTimeout(offerDone, T(1200));
+    if (solved >= TOTAL) window.MG.doneSoon('decdiv', offerDone, T(1200));
     setTimeout(() => nextBtn.focus({ preventScroll: true }), T(300));
   }
 
@@ -548,7 +548,7 @@
       if (st.phase === 'hook') {
         if (st.busy || st.drag) return null;
         const k = st.placed && !st.placed.num ? 'num' : 'den';
-        return { tool: BURGER, el: k === 'num' ? st.aEl : st.bEl, text: k === 'num' ? `Перетащи ${st.task.a} наверх, в числитель` : `Перетащи ${st.task.b} вниз, в знаменатель` };
+        return { tool: BURGER, el: k === 'num' ? st.aEl : st.bEl, to: st.slots && st.slots[k], text: k === 'num' ? `Перетащи ${st.task.a} наверх, в числитель` : `Перетащи ${st.task.b} вниз, в знаменатель` };
       }
       if (st.phase === 'joker') {
         if (st.busy) return null;
@@ -567,7 +567,7 @@
         if (st.hpSide && harp) {
           const hs = harp.state();
           if (!hs) return null;
-          if (hs.phase === 'load') { const m = (hs.mEls || []).find((x) => !x.classList.contains('took')); return m ? { tool: HARP, el: m, text: 'Перетащи цифру в ружьё' } : null; }
+          if (hs.phase === 'load') { const m = (hs.mEls || []).find((x) => !x.classList.contains('took')); return m ? { tool: HARP, el: m, to: hs.gun, text: 'Перетащи цифру в ружьё' } : null; }
           if (hs.phase === 'aim' && hs.fire) return { tool: HARP, el: hs.fire, text: 'Жми «БАХ!»' };
           if (hs.phase === 'pull' && !hs.busy) return { tool: HARP, el: hs.reel, text: 'Крути катушку' };
           return null;
