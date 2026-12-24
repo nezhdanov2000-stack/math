@@ -4,6 +4,7 @@
 
 - Инструменты: MuseScore General SoundFont, лицензия MIT (часть сэмплов CC0 или общественное достояние). Текст ниже нужно включать и в приложение для iOS и Android.
 - Удары, барабаны, тарелки, гул взрыва: Freesound из набора сэмплов Sonic Pi, CC0 1.0, указывать авторов не обязательно.
+- Удары камня и обломки: Kenney, OpenGameArt и Freesound из npm-пакета game-sound-effects 0.2.5, звуки CC0 1.0.
 
 ## MuseScore General SoundFont
 
