@@ -124,6 +124,7 @@
     const mark = document.createElement('div');
     Object.assign(mark.style, { position: 'fixed', left: `${cx - 20}px`, top: `${cy - 20}px`, width: '40px', height: '40px', pointerEvents: 'none' });
     document.body.append(mark);
+    if (MG.snd) MG.snd.play('clank');
     MG.explode(mark, '#fbbf24');
     mark.remove();
     document.body.animate([

@@ -134,9 +134,11 @@
         { transform: pose(k ? 12 : 50) }, { transform: pose(62) },
       ], { duration: T(k ? 240 : 160), easing: 'ease-out', fill: 'forwards' }));
       // удар
+      if (MG.snd) MG.snd.play('axeswing', { vol: 0.8 + k * 0.1 });
       await wait(ax.animate([
         { transform: pose(62) }, { transform: pose(-3) },
       ], { duration: T(150), easing: 'cubic-bezier(.6,0,1,.6)', fill: 'forwards' }));
+      if (MG.snd) MG.snd.play('axehit', { vol: 0.75 + k * 0.12 });
       chips(hitX, cy, 7 + k * 3);
       quake(4 + k * 2);
       one.animate([
@@ -156,6 +158,7 @@
     }
 
     // раскалываем единицу, топор отъезжает
+    if (MG.snd) MG.snd.play('axesplit');
     const splitting = splitOne(one);
     cracks.forEach((c) => c.remove());
     ax.animate([
@@ -199,6 +202,7 @@
     setTimeout(() => {
       dust(br.left + br.width * 0.1, br.bottom + dy, 3, -80);
       dust(br.right - br.width * 0.1, br.bottom + dy, 3, 80);
+      if (MG.snd) MG.snd.play('thud');
       quake(10);
     }, T(DUR * 0.55));
     await Promise.all([wait(drop), wait(barDrop)]);

@@ -343,6 +343,7 @@
     </svg>`;
 
   function impact(el, color) {
+    if (MG.snd) MG.snd.play('hammer');
     const r = el.getBoundingClientRect();
     const cx = r.left + r.width / 2;
     const cy = r.top + r.height / 2;
@@ -485,6 +486,7 @@
           { duration: T(300), easing: 'ease-out', fill: 'forwards' }).onfinish = () => h.remove();
         resolve();
       };
+      if (MG.snd && !REDUCED) MG.snd.play('swing', { delay: delay / 1000 });   // громче всего за миг до удара (0,4 с из 0,46)
       const swing = h.animate([
         { rotate: '-55deg', opacity: 0, easing: 'ease-out' },
         { rotate: '-100deg', opacity: 1, offset: 0.35, easing: 'cubic-bezier(.7,0,1,.55)' },
