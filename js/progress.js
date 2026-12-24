@@ -36,6 +36,7 @@
     robot: '<path d="M12 6V2.800" fill="none"/><circle cx="12" cy="2.500" r="1.700" fill="#ef4b4b"/><rect x="2" y="10" width="2.500" height="5" rx="1" fill="#ffc933"/><rect x="19.500" y="10" width="2.500" height="5" rx="1" fill="#ffc933"/><rect x="4" y="6" width="16" height="15" rx="4" fill="#c3cddd"/><rect x="6" y="9.500" width="12" height="5.500" rx="2.500" fill="#27304a"/><circle cx="9.500" cy="12.200" r="1.500" fill="#5cf0ff" stroke="none"/><circle cx="14.500" cy="12.200" r="1.500" fill="#5cf0ff" stroke="none"/><path d="M9 18H15" fill="none"/>',
     crown: '<path d="M3 19 2 7 8 12 12 4 16 12 22 7 21 19Z" fill="#ffc933"/><circle cx="12" cy="14.500" r="1.600" fill="#e5483f"/><circle cx="6.500" cy="15.500" r="1.100" fill="#4aa8ff" stroke="none"/><circle cx="17.500" cy="15.500" r="1.100" fill="#4aa8ff" stroke="none"/>',
   };
+  MG.stepsNow = () => stepsNow();                     // длина уровня — для счётчика на полоске (skin.js)
   const ico = (n) => `<svg viewBox="0 0 24 24" width="1em" height="1em" stroke="#1d1d1f" stroke-width="1.300" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${ART[n]}</svg>`;
   const ZONES = [
     { sky: 'linear-gradient(#8fb0e8 0 62%, #5fae6e 62%)', items: ['palm', 'bush', 'tree', 'palm', 'parrot', 'tree', 'palm', 'bush', 'tree', 'palm', 'tree', 'palm', 'bush'], y: [0, 5, 2, 0, -9, 3, 1, 5, 0, 2, 0, 3, 5], goal: 'monkey' },
