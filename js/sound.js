@@ -1,12 +1,14 @@
-/* Звук: всё синтезируется в коде (Web Audio) — файлов нет, работает офлайн.
+/* Звук: музыка и крупные удары — записи из папки snd/ (см. FILES), остальное синтезируется в коде (Web Audio).
+ * Если запись не загрузилась (нет сети, игра открыта как file://), вместо неё играет синтезированный звук.
  *
  * Как это устроено
  *  — ядро (этот файл) грузится сразу после core.js и оборачивает общие эффекты
- *    (burst, shake, rocket, smash…), пока режимы ещё не успели их запомнить;
+ *    (burst, shake, rocket, explode…), пока режимы ещё не успели их запомнить;
  *  — звуки инструментов (axe, press, bridge…) навешиваются на DOMContentLoaded
  *    (см. hookTools): режимы вызывают их через MG.<инструмент>.<функция> в момент
  *    действия, поэтому ничего в режимах менять не нужно;
- *  — MG.snd.play('имя') — прямой вызов, если нужен звук «от руки».
+ *  — MG.snd.play('имя', { vol, delay }) — прямой вызов, если нужен звук «от руки». Удары, которые
+ *    должны попасть точно в кадр (кувалда, топор, пресс), вызываются из самих анимаций.
  *
  * iPhone / Safari
  *  — AudioContext можно запускать только из жеста: создаём и «будим» его при
@@ -25,7 +27,7 @@
   const setFlag = (k, v) => { try { localStorage.setItem(k, v ? '1' : '0'); } catch (e) {} };
 
   const state = { sfx: getFlag(LS.sfx), music: getFlag(LS.music), ready: false };
-  let ctx = null, master = null, sfxBus = null, musBus = null, kit = null, noiseBuf = null;
+  let ctx = null, master = null, sfxBus = null, musBus = null, duckBus = null, synthGain = null, kit = null;
 
   /* ------------------------------------------------------------------ *
    *  Набор «кирпичиков»: tone / noise / rotor. Привязан к (ctx, out),
@@ -127,22 +129,23 @@
     crumble: (k, t) => { for (let i = 0; i < 6; i++) k.noise(t + i * 0.05 + Math.random() * 0.03, { dur: 0.09, vol: 0.14, type: 'bandpass', f: 500 + Math.random() * 1800, q: 3 }); },
 
     /* инструменты */
-    chop: (k, t) => {
-      [0.52, 0.9, 1.3].forEach((d) => {
-        k.noise(t + d - 0.2, { dur: 0.18, vol: 0.07, f: 300, f2: 1500, fadeIn: 0.15 });                 // замах
-        k.tone(t + d, { f: 170, f2: 70, dur: 0.16, type: 'triangle', vol: 0.4 });                          // удар
-        k.noise(t + d, { dur: 0.1, vol: 0.22, type: 'bandpass', f: 1200, q: 1.5 });
-      });
-      k.noise(t + 1.42, { dur: 0.3, vol: 0.2, type: 'highpass', f: 2000, f2: 800 });                      // раскол
-      k.tone(t + 1.42, { f: 90, f2: 45, dur: 0.3, type: 'sine', vol: 0.3 });
+    axehit: (k, t) => {
+      k.tone(t, { f: 170, f2: 70, dur: 0.16, type: 'triangle', vol: 0.4 });
+      k.noise(t, { dur: 0.1, vol: 0.22, type: 'bandpass', f: 1200, q: 1.5 });
     },
-    press: (k, t) => {
+    axesplit: (k, t) => {
+      k.noise(t, { dur: 0.3, vol: 0.2, type: 'highpass', f: 2000, f2: 800 });
+      k.tone(t, { f: 90, f2: 45, dur: 0.3, type: 'sine', vol: 0.3 });
+    },
+    hydra: (k, t) => {
       k.rotor(t, { dur: 0.7, rate: 14, vol: 0.12, f: 260, f2: 700, type: 'lowpass' });                    // завод
       k.tone(t + 0.7, { f: 120, f2: 360, dur: 1.0, type: 'sawtooth', vol: 0.06, a: 0.3 });                // нагнетание
       k.noise(t + 0.75, { dur: 1.0, vol: 0.12, f: 900, f2: 2200, fadeIn: 0.9 });
-      k.tone(t + 1.78, { f: 95, f2: 36, dur: 0.5, type: 'sine', vol: 0.6 });                              // удар
-      k.noise(t + 1.78, { dur: 0.25, vol: 0.28, type: 'lowpass', f: 1200, f2: 150 });
-      k.noise(t + 2.0, { dur: 0.7, vol: 0.14, type: 'highpass', f: 3000 });                               // пар
+    },
+    clank: (k, t) => {
+      k.tone(t, { f: 95, f2: 36, dur: 0.5, type: 'sine', vol: 0.6 });                                     // удар
+      k.noise(t, { dur: 0.25, vol: 0.28, type: 'lowpass', f: 1200, f2: 150 });
+      k.noise(t + 0.22, { dur: 0.7, vol: 0.14, type: 'highpass', f: 3000 });                              // пар
     },
     bridge: (k, t) => {
       k.noise(t, { dur: 0.7, vol: 0.1, f: 500, f2: 250, q: 3 });                                           // скрип створок
@@ -218,6 +221,25 @@
     erase: (k, t) => { k.tone(t, { f: 1700, f2: 2300, dur: 0.14, type: 'sawtooth', vol: 0.04 }); k.noise(t, { dur: 0.16, vol: 0.12, type: 'bandpass', f: 3000, q: 2 }); },
   };
 
+  S.hammer = S.smash; S.thud = S.smash; S.level = S.win;      // запасные варианты для записей, у которых нет своего синтеза
+
+  /* ------------------------------------------------------------------ *
+   *  Записи (snd/*.mp3). Скачиваем заранее, распаковываем, когда появился контекст.
+   *  Имя файла не меняется от релиза к релизу; новую версию записи клади под новым именем.
+   * ------------------------------------------------------------------ */
+  const FILES = ['hammer', 'smash', 'boom', 'zap', 'axehit', 'axesplit', 'thud', 'hydra', 'clank', 'ice', 'win', 'level'];
+  /* музыка: меню и острова — «Титаны», решение примеров — «Погоня» (тише: ребёнок считает).
+   * Петля — [LOOP_FROM, LOOP_FROM + len]: по краям файла запас, шов не слышен */
+  const MUSIC = { home: { name: 'titans', len: 54.857143, vol: 0.5 }, play: { name: 'chase', len: 58.181814, vol: 0.2 } };
+  const LOOP_FROM = 0.2;
+  const bytes = {}, bufs = {};
+  const getBytes = (n) => bytes[n] || (bytes[n] = fetch(`snd/${n}.mp3`)
+    .then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+    .catch((e) => { delete bytes[n]; throw e; }));
+  /* форма с колбэками — для старых Safari, где decodeAudioData не возвращает Promise */
+  const decode = (n) => getBytes(n).then((b) => new Promise((res, rej) => ctx.decodeAudioData(b.slice(0), res, rej)));
+  const loadBuffers = () => FILES.forEach((n) => decode(n).then((b) => { bufs[n] = b; delete bytes[n]; }).catch(() => {}));
+
   /* ------------------------------------------------------------------ *
    *  Запуск контекста (iPhone) и шины
    * ------------------------------------------------------------------ */
@@ -248,10 +270,13 @@
     comp.threshold.value = -14; comp.knee.value = 12; comp.ratio.value = 6; comp.attack.value = 0.004; comp.release.value = 0.2;
     sfxBus = ctx.createGain(); musBus = ctx.createGain();
     sfxBus.gain.value = state.sfx ? 1 : 0; musBus.gain.value = 0;
-    sfxBus.connect(master); musBus.connect(master); master.connect(comp); comp.connect(ctx.destination);
+    duckBus = ctx.createGain();
+    sfxBus.connect(master); musBus.connect(duckBus); duckBus.connect(master); master.connect(comp); comp.connect(ctx.destination);
     kit = makeKit(ctx, sfxBus);
     state.ready = true;
-    musicKit = makeKit(ctx, musBus);
+    synthGain = ctx.createGain(); synthGain.gain.value = 0; synthGain.connect(musBus);
+    musicKit = makeKit(ctx, synthGain);
+    loadBuffers();
     applyMusic();
   }
 
@@ -275,26 +300,36 @@
   /* ------------------------------------------------------------------ *
    *  Воспроизведение
    * ------------------------------------------------------------------ */
-  const GAIN = { smash: 0.6, boom: 0.65, press: 0.7, chop: 0.8, rain: 0.7, bridge: 0.8, zap: 0.8, heli: 1.8, tread: 1.6, fan: 1.5, whoosh: 1.5, tool: 1.4, tick: 1.4, erase: 1.5, crumble: 2 };
+  const GAIN = { smash: 0.6, hammer: 0.6, boom: 0.65, hydra: 0.7, clank: 0.7, rain: 0.7, bridge: 0.8, zap: 0.8, heli: 1.8, tread: 1.6, fan: 1.5, whoosh: 1.5, tool: 1.4, tick: 1.4, erase: 1.5, crumble: 2 };
+  const GAIN_REC = { hammer: 1, smash: 0.8, boom: 0.85, zap: 0.85, axehit: 0.8, axesplit: 0.8, thud: 0.7, hydra: 0.5, clank: 0.85, ice: 0.7, win: 0.6, level: 0.7 };
+  const DUCK = new Set(['hammer', 'smash', 'boom', 'zap', 'clank', 'axehit', 'win', 'level']);   // под эти звуки музыка на миг тише
   const last = {};
-  const GAP = { pop: 70, tick: 80, spark: 140, click: 40, flip: 60, whoosh: 120, crumble: 120, err: 120, nope: 150, scatter: 200, boom: 200, smash: 120 };
+  const GAP = { pop: 70, tick: 80, spark: 140, click: 40, flip: 60, whoosh: 120, crumble: 120, err: 120, nope: 150, scatter: 200, boom: 200, smash: 120, hammer: 120 };
   function play(name, o) {
     if (!state.sfx || !kit || ctx.state !== 'running') return;
     const fn = S[name]; if (!fn) return;
     const now = performance.now();
     if (now - (last[name] || 0) < (GAP[name] || 0)) return;
     last[name] = now;
+    if (name === 'clank') last.boom = now;      // удар пресса уже громкий: взрыв, который идёт следом, не дублируем
     try {
-      const g = ctx.createGain(); g.gain.value = GAIN[name] || 1; g.connect(sfxBus);   // выравнивание громкости по звукам
-      fn(makeKit(ctx, g), ctx.currentTime + 0.01, o || {});
+      const { vol = 1, delay = 0 } = o || {};
+      const t = ctx.currentTime + delay, rec = bufs[name];
+      const g = ctx.createGain(); g.gain.value = ((rec ? GAIN_REC : GAIN)[name] || 1) * vol; g.connect(sfxBus);   // выравнивание громкости по звукам
+      if (rec) { const s = ctx.createBufferSource(); s.buffer = rec; s.connect(g); s.start(t); }
+      else fn(makeKit(ctx, g), t + 0.01, o || {});
+      if (DUCK.has(name)) {
+        const d = duckBus.gain;
+        d.cancelScheduledValues(t); d.setTargetAtTime(0.45, t, 0.015); d.setTargetAtTime(1, t + (name === 'level' ? 2.6 : 0.3), 0.35);
+      }
     } catch (e) { /* звук не должен ломать игру */ }
   }
 
   /* ------------------------------------------------------------------ *
-   *  Фоновая музыка: тихий генератив (C–Am–F–G, пентатоника), без файлов.
+   *  Фоновая музыка: записи по кругу (см. MUSIC). Запасной вариант, если они не загрузились, — тихий генератив (C–Am–F–G).
    *  Планировщик с упреждением: каждые 120 мс дописываем ноты на ближайшие 0,6 с.
    * ------------------------------------------------------------------ */
-  let musicKit = null, musicTimer = null, nextT = 0, step = 0;
+  let musicKit = null, musicTimer = null, track = null, nextT = 0, step = 0;
   const BPM = 84, EIGHTH = 60 / BPM / 2;
   const CHORDS = [
     { bass: 48, pad: [60, 64, 67], mel: [72, 74, 76, 79, 81] },   // C
@@ -333,12 +368,46 @@
   function applyMusic() {
     if (!ctx || !musBus) return;
     const home = document.body.classList.contains('is-home');
-    const target = state.music ? (home ? 0.55 : 0.3) : 0;
     musBus.gain.cancelScheduledValues(ctx.currentTime);
-    musBus.gain.setTargetAtTime(target, ctx.currentTime, 0.4);
-    if (state.music && !musicTimer) { nextT = 0; musicTimer = setInterval(scheduleMusic, 120); scheduleMusic(); }
-    if (!state.music && musicTimer) { setTimeout(() => { if (!state.music && musicTimer) { clearInterval(musicTimer); musicTimer = null; } }, 900); }
+    musBus.gain.setTargetAtTime(state.music ? 1 : 0, ctx.currentTime, 0.4);
+    if (state.music) startTrack(home ? MUSIC.home : MUSIC.play, home);
+    else setTimeout(() => { if (!state.music) { stopTrack(); stopSynth(); } }, 900);
   }
+  function startTrack(m, home) {
+    if (track && track.m === m) return;
+    const me = { m, gain: ctx.createGain(), src: null };
+    const prev = track;
+    track = me;                                     // пока запись грузится, играет прежняя
+    const load = bufs[m.name] ? Promise.resolve(bufs[m.name]) : decode(m.name);
+    load.then((b) => {
+      bufs[m.name] = b; delete bytes[m.name];
+      if (track !== me) { fadeOut(prev); return; }    // за это время вышли обратно или выключили музыку
+      stopSynth(); fadeOut(prev);
+      me.gain.connect(musBus);
+      me.src = ctx.createBufferSource();
+      me.src.buffer = b; me.src.loop = true;
+      me.src.loopStart = LOOP_FROM; me.src.loopEnd = LOOP_FROM + m.len;
+      me.gain.gain.setValueAtTime(0, ctx.currentTime);
+      me.gain.gain.setTargetAtTime(m.vol, ctx.currentTime, 0.25);
+      me.src.connect(me.gain); me.src.start(0, LOOP_FROM + 0.05);
+    }).catch(() => {
+      fadeOut(prev);
+      if (track !== me) return;
+      synthGain.gain.setTargetAtTime(home ? 0.55 : 0.3, ctx.currentTime, 0.4);
+      if (!musicTimer) { nextT = 0; musicTimer = setInterval(scheduleMusic, 120); scheduleMusic(); }
+    });
+  }
+  function fadeOut(tr) {
+    if (!tr || !tr.src) return;
+    const { src, gain } = tr;
+    tr.src = null;
+    gain.gain.cancelScheduledValues(ctx.currentTime);
+    gain.gain.setTargetAtTime(0, ctx.currentTime, 0.25);
+    src.onended = () => gain.disconnect();
+    src.stop(ctx.currentTime + 1.5);
+  }
+  function stopTrack() { fadeOut(track); track = null; }
+  function stopSynth() { if (musicTimer) { clearInterval(musicTimer); musicTimer = null; } }
   new MutationObserver(applyMusic).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
   /* ------------------------------------------------------------------ *
@@ -358,9 +427,11 @@
   wrap(MG, 'shake', () => play('err'));
   wrap(MG, 'indivisible', () => play('nope'));
   wrap(MG, 'rocket', () => play('whoosh', { dur: 0.85 }));
-  wrap(MG, 'explode', () => play('boom'));
-  wrap(MG, 'smash', () => play('smash'));
+  wrap(MG, 'explode', () => play('boom', { vol: 0.6 }));
   wrap(MG, 'crumble', () => play('crumble'));
+  /* окно «Уровень пройден!» */
+  const doneSoon = MG.doneSoon;
+  MG.doneSoon = (id, show, ms) => doneSoon(id, () => { play('level'); show(); }, ms);
   let lastSolved = null;
   wrap(MG, 'setStats', (level, solved) => {
     const n = Number(solved);
@@ -372,9 +443,8 @@
    *  Инструменты: навешиваем после загрузки всех скриптов
    * ------------------------------------------------------------------ */
   function hookTools() {
-    wrap(MG.axe, 'chop', () => play('chop'));
     if (typeof MG.press === 'function' && !MG.press.__snd) {
-      const o = MG.press; const w = function (...a) { play('press'); return o.apply(this, a); };
+      const o = MG.press; const w = function (...a) { play('hydra'); return o.apply(this, a); };
       Object.assign(w, o); w.__snd = true; MG.press = w;
     }
     wrap(MG.bridge, 'play', () => play('bridge'));
@@ -392,7 +462,8 @@
     wrap(MG, 'erase', () => play('erase'));
     ['ice', 'lightning'].forEach((n) => {
       const o = MG[n]; if (typeof o !== 'function' || o.__snd) return;
-      const w = function (...a) { play(n === 'ice' ? 'ice' : 'zap'); return o.apply(this, a); };
+      const w = function (...a) { if (n === 'ice') play('ice', { delay: 0.38 }); else play('zap', { delay: 0.1 });   // лёд сковал / молния долетела
+        return o.apply(this, a); };
       Object.assign(w, o); w.__snd = true; MG[n] = w;
     });
   }
@@ -447,6 +518,10 @@
     .snd-btn.off::after { content: ''; position: absolute; left: 7px; right: 7px; top: 50%; height: 3px; margin-top: -1.5px; background: var(--ink, #1a1a1a); border-radius: 2px; transform: rotate(-42deg); box-shadow: 0 0 0 2px rgba(255, 255, 255, .9); }
     body.is-home .snd-btn { background: rgba(255, 244, 214, .94); }`;
   document.head.append(css);
+  /* записи качаем сразу, чтобы первый удар уже был с настоящим звуком */
+  FILES.forEach((n) => getBytes(n).catch(() => {}));
+  if (state.music) [MUSIC.home, MUSIC.play].forEach((m) => getBytes(m.name).catch(() => {}));
+
   if (document.body) buildUI(); else document.addEventListener('DOMContentLoaded', buildUI);
 
   MG.snd = { play, state, unlock, sounds: S, makeKit, musicStep, EIGHTH, _ctx: () => ctx };

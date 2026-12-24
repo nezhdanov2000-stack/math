@@ -343,6 +343,7 @@
     </svg>`;
 
   function impact(el, color) {
+    if (MG.snd) MG.snd.play('hammer');
     const r = el.getBoundingClientRect();
     const cx = r.left + r.width / 2;
     const cy = r.top + r.height / 2;
