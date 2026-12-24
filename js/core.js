@@ -434,15 +434,30 @@
     }
   }
 
-  /* кувалда замахивается и бьёт по элементу; Promise завершается в момент удара */
+  /* сколько мс ещё едет сам элемент или то, в чём он лежит (камера возвращается после планшета, см. clip.js) */
+  function moving(el) {
+    let left = 0;
+    for (let p = el; p && p !== document.body; p = p.parentElement) {
+      (p.getAnimations ? p.getAnimations() : []).forEach((a) => {
+        if (!['transform', 'translate', 'scale'].includes(a.transitionProperty)) return;
+        left = Math.max(left, a.effect.getComputedTiming().endTime - (a.currentTime || 0));
+      });
+    }
+    return left;
+  }
+
+  /* кувалда замахивается и бьёт по элементу; Promise завершается в момент удара.
+   * Число может в это время ехать: кувалда держится над ним, а удар приходится на уже стоящее число */
   function smash(el) {
     return new Promise((resolve) => {
-      const r = el.getBoundingClientRect();
-      const cx = r.left + r.width / 2;
-      const cy = r.top + r.height / 2;
+      const r0 = el.getBoundingClientRect();
+      const cx = r0.left + r0.width / 2;
+      const cy = r0.top + r0.height / 2;
       const cs = getComputedStyle(el);
       const sc = (parseFloat(cs.fontSize) * 1.25) / 100;
       const color = cs.color;
+      const SWING = T(460);
+      const delay = Math.max(0, moving(el) + 40 - SWING);
 
       const h = document.createElement('div');
       h.className = 'hammer';
@@ -454,8 +469,16 @@
       document.body.append(h);
 
       let fired = false;
+      const aim = () => {
+        if (!el.isConnected) return;
+        const r = el.getBoundingClientRect();
+        h.style.translate = `${r.left + r.width / 2 - cx}px ${r.top + r.height / 2 - cy}px`;
+      };
+      const follow = () => { if (fired) return; aim(); requestAnimationFrame(follow); };
+      requestAnimationFrame(follow);
       const hit = () => {
         if (fired) return;
+        aim();
         fired = true;
         impact(el, color);
         h.animate([{ rotate: '3deg', opacity: 1 }, { rotate: '-38deg', opacity: 0 }],
@@ -466,9 +489,9 @@
         { rotate: '-55deg', opacity: 0, easing: 'ease-out' },
         { rotate: '-100deg', opacity: 1, offset: 0.35, easing: 'cubic-bezier(.7,0,1,.55)' },
         { rotate: '3deg', opacity: 1 },
-      ], { duration: T(460), fill: 'forwards' });
+      ], { duration: SWING, delay, fill: 'both' });
       swing.onfinish = hit;
-      setTimeout(hit, T(460) + 300);
+      setTimeout(hit, delay + SWING + 300);
     });
   }
 
